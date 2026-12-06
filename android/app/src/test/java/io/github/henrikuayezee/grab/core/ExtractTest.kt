@@ -71,6 +71,15 @@ class ExtractTest {
     }
 
     @Test
+    fun postSurvivesSavedState() {
+        val post = Extract.parseTwitter(tweet, "1", "https://x.com/someone/status/1")!!
+            .let { it.copy(variants = it.variants + it.variants[0].copy(src = "https://video.twimg.com/g.mp4", isGif = true)) }
+        assertEquals(post, PostState.decode(PostState.encode(post)))
+        assertNull(PostState.decode("{not json"))
+        assertNull(PostState.decode(null))
+    }
+
+    @Test
     fun unescapesEntities() {
         assertEquals("it's <b> \"x\" é 😀", Extract.unescapeHtml("it&#39;s &lt;b&gt; &quot;x&quot; &#233; &#x1F600;"))
     }

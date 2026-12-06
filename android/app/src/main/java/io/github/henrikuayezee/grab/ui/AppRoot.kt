@@ -1,6 +1,7 @@
 package io.github.henrikuayezee.grab.ui
 
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -92,7 +93,7 @@ fun AppRoot(
     actions: RootActions,
 ) {
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
-    var confirmClear by remember { mutableStateOf(false) }
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
     var overflow by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
 
@@ -102,6 +103,10 @@ fun AppRoot(
             snackbar.showSnackbar(it)
         }
     }
+
+    // Back from Library goes to the Grab tab, the app's home; Back on the Grab tab leaves the app
+    // as usual. The player registers its own handler later, so while it's open Back closes it first.
+    BackHandler(enabled = ui.tab == Tab.LIBRARY && ui.playing == null) { actions.onTab(Tab.GRAB) }
 
     Box(Modifier.fillMaxSize()) {
         Scaffold(

@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** Opens a saved video in the in-app player; the video's MediaStore uri is the intent data. */
         const val ACTION_PLAY = "io.github.henrikuayezee.grab.PLAY"
+        private const val K_PENDING_DELETE = "pendingDelete"
     }
 
     private val vm: GrabViewModel by viewModels()
@@ -54,6 +55,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Android may kill Grab while its "delete this video?" dialog is up; keep which entry it was for.
+        pendingDeleteKey = savedInstanceState?.getString(K_PENDING_DELETE)
         confirmDelete = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
             val key = pendingDeleteKey
             pendingDeleteKey = null
@@ -119,7 +122,16 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        if (savedInstanceState == null) handleIntent(intent)
+        // Only a fresh start acts on the launching intent. A restored activity already showed it,
+        // and a relaunch from Recents re-delivers whatever intent first started the task (an old
+        // share or notification), which shouldn't run a lookup or open the player again.
+        val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !fromRecents) handleIntent(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        pendingDeleteKey?.let { outState.putString(K_PENDING_DELETE, it) }
     }
 
     override fun onNewIntent(intent: Intent) {

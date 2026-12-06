@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.IntentSender
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.work.Constraints
 import androidx.work.NetworkType
@@ -18,6 +19,7 @@ import io.github.henrikuayezee.grab.core.GoneException
 import io.github.henrikuayezee.grab.core.HttpException
 import io.github.henrikuayezee.grab.core.Links
 import io.github.henrikuayezee.grab.core.Post
+import io.github.henrikuayezee.grab.core.PostState
 import io.github.henrikuayezee.grab.core.TombstoneException
 import io.github.henrikuayezee.grab.core.Variant
 import io.github.henrikuayezee.grab.core.formatBytes
@@ -85,13 +87,38 @@ sealed interface Effect {
     data class ConfirmDelete(val sender: IntentSender, val key: String) : Effect
 }
 
-class GrabViewModel(app: Application) : AndroidViewModel(app) {
+/**
+ * Screen state for MainActivity and ShareActivity (one instance each).
+ *
+ * A ViewModel survives rotation but not Android killing the process in the background, which
+ * it does routinely. So the parts of [UiState] a user would miss (tab, link, the result on
+ * screen, a lookup in flight, the video in the player) are mirrored into [saved], which Android
+ * keeps across process death, and restored in init. Saves run as WorkManager work and outlive
+ * the process anyway; [reattachSaves] picks their progress back up.
+ */
+class GrabViewModel(app: Application, private val saved: SavedStateHandle) : AndroidViewModel(app) {
+
+    private companion object {
+        const val K_TAB = "tab"
+        const val K_INPUT = "input"
+        const val K_POST = "post"
+        const val K_LOOKING_UP = "lookingUp"
+        const val K_PLAYING = "playing"
+        /** WorkManager tag prefix carrying a save's media URL, so a restarted process can match work to a quality. */
+        const val SRC_TAG = "src:"
+    }
 
     private val db = GrabDatabase.get(app)
     private val settings = Settings(app)
     private val work = WorkManager.getInstance(app)
 
-    private val _ui = MutableStateFlow(UiState())
+    private val _ui = MutableStateFlow(
+        UiState(
+            tab = saved.get<String>(K_TAB)?.let { name -> Tab.entries.firstOrNull { it.name == name } } ?: Tab.GRAB,
+            input = saved.get<String>(K_INPUT).orEmpty(),
+            post = PostState.decode(saved.get<String>(K_POST)),
+        )
+    )
     val ui: StateFlow<UiState> = _ui
 
     val history: StateFlow<List<HistoryEntry>> =
@@ -111,6 +138,56 @@ class GrabViewModel(app: Application) : AndroidViewModel(app) {
     private val offered = mutableSetOf<String>()
 
     private fun str(id: Int, vararg args: Any) = getApplication<Application>().getString(id, *args)
+
+    init {
+        val restoringLookup = saved.get<Boolean>(K_LOOKING_UP) == true && _ui.value.post == null
+        val restoringPlayer = saved.get<String>(K_PLAYING)
+        viewModelScope.launch {
+            // Mirror what's worth restoring. Only changed values are written, and the post is
+            // re-encoded only when it changes.
+            var lastPost: Post? = _ui.value.post
+            _ui.collect { s ->
+                saved[K_TAB] = s.tab.name
+                saved[K_INPUT] = s.input
+                saved[K_LOOKING_UP] = s.busy
+                saved[K_PLAYING] = s.playing?.key
+                if (s.post !== lastPost) {
+                    lastPost = s.post
+                    saved[K_POST] = s.post?.let(PostState::encode)
+                }
+            }
+        }
+        // The process died mid-lookup: run it again rather than show an empty screen.
+        if (restoringLookup && _ui.value.input.isNotBlank()) run()
+        if (restoringPlayer != null) viewModelScope.launch {
+            val entry = kotlinx.coroutines.withTimeoutOrNull(3_000) {
+                history.first { list -> list.any { it.key == restoringPlayer } }.first { it.key == restoringPlayer }
+            }
+            if (entry != null && stillThere(entry)) _ui.update { it.copy(playing = entry) }
+        }
+        reattachSaves()
+    }
+
+    /**
+     * Shows progress again for saves still running (after process death, or started from the
+     * share sheet), and "Saved" for ones of the post on screen that already finished.
+     */
+    private fun reattachSaves() = viewModelScope.launch {
+        val infos = work.getWorkInfosByTagFlow(SaveWorker.TAG).first()
+        val onScreen = _ui.value.post?.variants?.map { it.src }.orEmpty().toSet()
+        for (info in infos) {
+            val src = info.tags.firstOrNull { it.startsWith(SRC_TAG) }?.removePrefix(SRC_TAG) ?: continue
+            if (src in _ui.value.saves) continue
+            when {
+                !info.state.isFinished -> {
+                    setSave(src, SaveState(info.id, str(R.string.row_starting), null, true))
+                    watch(src, info.id)
+                }
+                info.state == WorkInfo.State.SUCCEEDED && src in onScreen -> finish(src, info.id, info)
+                else -> {}
+            }
+        }
+    }
 
     // --------------------------------------------------------------- general
 
@@ -260,6 +337,7 @@ class GrabViewModel(app: Application) : AndroidViewModel(app) {
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .addTag(SaveWorker.TAG)
+            .addTag(SRC_TAG + v.src)
             .build()
         work.enqueue(request)
         setSave(v.src, SaveState(request.id, str(R.string.row_starting), null, true))

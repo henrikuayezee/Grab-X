@@ -3,6 +3,11 @@ package io.github.henrikuayezee.grab.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.material3.Button
 import androidx.media3.common.PlaybackException
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -71,6 +76,9 @@ fun PlayerScreen(
     // system's own player instead.
     var softwareFirst by remember(entry.mediaUri) { mutableStateOf(false) }
     var failed by remember(entry.mediaUri) { mutableStateOf(false) }
+    // Where playback was, kept across rotation (which rebuilds the player) and process death.
+    var position by rememberSaveable(entry.mediaUri) { mutableLongStateOf(0L) }
+    var playing by rememberSaveable(entry.mediaUri) { mutableStateOf(true) }
     val player = remember(entry.mediaUri, softwareFirst) {
         val renderers = DefaultRenderersFactory(context).setEnableDecoderFallback(true).apply {
             if (softwareFirst) setMediaCodecSelector { mime, secure, tunneling ->
@@ -80,7 +88,8 @@ fun PlayerScreen(
         ExoPlayer.Builder(context, renderers).build().apply {
             setMediaItem(MediaItem.fromUri(Uri.parse(entry.mediaUri)))
             repeatMode = Player.REPEAT_MODE_ONE // these are mostly short clips
-            playWhenReady = true
+            playWhenReady = playing
+            if (position > 0) seekTo(position)
             addListener(object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
                     if (!softwareFirst) softwareFirst = true else failed = true
@@ -89,7 +98,31 @@ fun PlayerScreen(
             prepare()
         }
     }
-    DisposableEffect(player) { onDispose { player.release() } }
+    // Pause when the app leaves the screen (Home, another app, screen off) and carry on where it
+    // was on return; without this the sound kept playing in the background.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(player, lifecycle) {
+        var resumeOnStart = false
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    resumeOnStart = player.playWhenReady
+                    player.pause()
+                    position = player.currentPosition
+                    playing = resumeOnStart
+                }
+                Lifecycle.Event.ON_START -> if (resumeOnStart) player.play()
+                else -> {}
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            position = player.currentPosition
+            playing = player.playWhenReady
+            player.release()
+        }
+    }
     BackHandler(onBack = onClose)
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
