@@ -1,8 +1,7 @@
 <resources>
-    <!-- Same tokens as :root in index.html. "paper" follows the phone's own
-         dark mode (values-night); the _light/_dark pair is for the in-app toggle. -->
-    <color name="paper">#F5F5F0</color>
-    <color name="paper_light">#F5F5F0</color>
-    <color name="paper_dark">#111110</color>
-    <color name="signal">#2B44FF</color>
+    <!-- Window background before Compose draws (matches the Material surface). -->
+    <color name="window_bg">#FBF8FF</color>
+    <!-- Launcher icon: Grab's cobalt. -->
+    <color name="icon_bg_top">#4C5DFF</color>
+    <color name="icon_bg_bottom">#2234E0</color>
 </resources>

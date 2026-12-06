@@ -1,3 +1,139 @@
 <resources>
     <string name="app_name">Grab</string>
+
+    <!-- Navigation -->
+    <string name="tab_grab">Grab</string>
+    <string name="tab_library">Library</string>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+    <string name="more">More options</string>
+
+    <!-- Grab tab -->
+    <string name="input_label">Post link</string>
+    <string name="input_hint">Paste an X, Instagram, Facebook or Snapchat link</string>
+    <string name="paste">Paste</string>
+    <string name="clear">Clear</string>
+    <string name="find">Find video</string>
+    <string name="clip_title">Link on your clipboard</string>
+    <string name="clip_use">Grab it</string>
+    <string name="clip_dismiss">Not now</string>
+    <string name="looking_up">Looking up post %s…</string>
+
+    <string name="how_title">How it works</string>
+    <string name="how_1">Tap Share on a post in X, Instagram, Facebook or Snapchat, then pick Grab. Or paste the link here.</string>
+    <string name="how_2">Grab finds the video. Save the best quality with one tap, or pick another.</string>
+    <string name="how_3">It lands in your gallery under Movies/Grab, and in your Library here.</string>
+    <string name="how_note">Grab sees what a logged-out visitor sees, unless you sign in under Settings → Accounts. X and Facebook can offer more than one quality; the others offer one.</string>
+    <string name="how_rights">Save what you have the right to save.</string>
+
+    <!-- Result card -->
+    <string name="save_best">Save %s</string>
+    <string name="save_video">Save video</string>
+    <string name="save_gif">Save as video</string>
+    <string name="gif_hint">This is a GIF. Grab converts it to a regular video so every player can open it.</string>
+    <string name="other_qualities">Other qualities (%d)</string>
+    <string name="hide_qualities">Hide other qualities</string>
+    <string name="quality_line">%1$s · %2$s</string>
+    <string name="kbps">%d kbps</string>
+    <string name="unknown_rate">unknown rate</string>
+    <string name="gif_loop">GIF loop</string>
+    <string name="best_available">Best available</string>
+    <string name="play">Play</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="row_starting">Starting…</string>
+    <string name="row_percent">%1$d%% of %2$s</string>
+    <string name="row_so_far">%s so far</string>
+    <string name="row_converting">Converting to video · %d%%</string>
+    <string name="row_saving">Saving to gallery…</string>
+    <string name="row_saved">Saved · %s</string>
+    <string name="show_more">Show more</string>
+
+    <!-- Problems: say what happened and what to do about it -->
+    <string name="err_not_a_link">That doesn\'t look like an X (Twitter), Instagram, Facebook, or Snapchat link.</string>
+    <string name="err_not_a_post">That\'s a %1$s link, but not a post or video %2$s</string>
+    <string name="hint_instagram">(expected a /p/, /reel/ or /tv/ link).</string>
+    <string name="hint_tiktok">(expected a video link: tiktok.com/@user/video/… or vm.tiktok.com/…).</string>
+    <string name="hint_snapchat">(expected a Spotlight link: snapchat.com/spotlight/…).</string>
+    <string name="hint_facebook">(expected /watch, /videos/, /reel/, or an fb.watch link).</string>
+    <string name="err_no_video_twitter">No video in that post. It may be images only.</string>
+    <string name="err_instagram_reel">Instagram no longer shows Reel videos to logged-out visitors, so Reels can\'t be saved. Regular posts and IGTV links may still work.</string>
+    <string name="err_no_public_video">No public video on that page. It\'s likely private, needs a login, or isn\'t a video post.</string>
+    <string name="err_tombstone">That post is protected, deleted, or age-restricted, so it can\'t be seen publicly.</string>
+    <string name="err_gone">That post isn\'t there any more. It was probably deleted, or the link is wrong. Retrying won\'t bring it back.</string>
+    <string name="err_offline">Couldn\'t reach %s. Check your internet connection, then try again.</string>
+    <string name="err_lookup">Lookup failed (%s). Try again in a moment.</string>
+    <string name="err_save">Couldn\'t save that video (%s). Check your connection and try again.</string>
+    <string name="err_clipboard_empty">Your clipboard is empty. Copy a post link first.</string>
+    <string name="err_no_app">No app on this phone can open that.</string>
+    <string name="retry">Try again</string>
+
+    <!-- Library -->
+    <string name="library_empty_title">Nothing saved yet</string>
+    <string name="library_empty_body">Videos you save show up here. They\'re also in your gallery under Movies/Grab.</string>
+    <plurals name="library_count">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+    <string name="library_clear">Clear library</string>
+    <string name="library_not_on_phone">Not on this phone. Tap to look it up again.</string>
+    <string name="action_share">Share</string>
+    <string name="action_look_up">Look up again</string>
+    <string name="action_open_post">Open original post</string>
+    <string name="action_remove">Remove from library</string>
+    <string name="action_delete">Delete video</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="clear_title">Clear your library?</string>
+    <string name="clear_body">This only clears the list. The videos stay in your gallery.</string>
+    <string name="clear_confirm">Clear</string>
+    <string name="player_failed">This phone\'s video decoder couldn\'t play this file here. It\'s saved in Movies/Grab, and another player may open it.</string>
+    <string name="player_open_elsewhere">Open in another app</string>
+    <string name="delete_title">Delete this video?</string>
+    <string name="delete_body">It will be removed from your phone\'s gallery.</string>
+    <string name="delete_confirm">Delete</string>
+    <string name="msg_removed">Removed from library. The video is still in your gallery.</string>
+    <string name="msg_deleted">Video deleted</string>
+    <string name="msg_delete_failed">Couldn\'t delete that video. Try from your gallery app.</string>
+
+    <!-- Settings -->
+    <string name="settings_theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_dynamic">Wallpaper colours</string>
+    <string name="settings_dynamic_desc">Match Grab\'s colours to your wallpaper</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version %s</string>
+    <string name="settings_where">Saved videos go to Movies/Grab in your gallery.</string>
+
+    <!-- Share sheet -->
+    <!-- The name shown in other apps' share menus. -->
+    <string name="share_label">Save with Grab</string>
+    <string name="sheet_open_app">Open Grab</string>
+    <string name="sheet_done">Done</string>
+    <string name="sheet_background">You can close this. Saving carries on in the background.</string>
+
+    <!-- Notifications -->
+    <string name="channel_saves">Saves</string>
+    <string name="channel_saves_desc">Progress while a video is downloading, and when it\'s saved.</string>
+    <string name="note_downloading">Downloading…</string>
+    <string name="note_converting">Converting GIF to video…</string>
+    <string name="note_saving">Saving to gallery…</string>
+    <string name="note_saved_title">Saved to Movies/Grab</string>
+    <string name="note_saved_text">%s · tap to play</string>
+    <string name="settings_accounts">Accounts</string>
+    <string name="accounts_desc">Optional. Signing in lets Grab see what you can see: Instagram videos, and friends-only or private Facebook and TikTok posts. Grab never sees your password; it keeps only the sign-in session, on this phone.</string>
+    <string name="accounts_risk">These platforms don\'t allow automated downloading. Occasional saves are unlikely to be noticed, but they can ask you to verify or lock an account that looks scripted.</string>
+    <string name="account_connected">Signed in</string>
+    <string name="account_not_connected">Not signed in</string>
+    <string name="account_use_instagram">used for every lookup</string>
+    <string name="account_use_fallback">used only when a post isn\'t public</string>
+    <string name="account_connect">Sign in</string>
+    <string name="account_disconnect">Sign out</string>
+    <string name="login_title">Sign in to %1$s</string>
+    <string name="login_note">This is %1$s\'s own sign-in page. Grab doesn\'t see what you type; this screen closes once you\'re signed in.</string>
+    <string name="library_show_list">Show as list</string>
+    <string name="library_show_grid">Show as thumbnails</string>
 </resources>

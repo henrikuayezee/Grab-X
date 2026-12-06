@@ -2,6 +2,8 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 // Release signing. The key and its passwords never live in this repo: the
@@ -15,17 +17,16 @@ val signingProps: Properties? = providers.gradleProperty("grab.signing").orNull
 
 android {
     namespace = "io.github.henrikuayezee.grab"
-    compileSdk {
-        version = release(37)
-    }
+    compileSdk = 37
 
     defaultConfig {
+        // Permanent: changing it makes a different app that can't update existing installs.
         applicationId = "io.github.henrikuayezee.grab"
         // Android 10+: saving into Movies/ through MediaStore needs no storage permission there.
         minSdk = 29
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "2.0"
     }
 
     signingConfigs {
@@ -44,27 +45,50 @@ android {
             if (signingProps != null) signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = true
+                // Libraries only; this app's own classes keep their names.
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    buildFeatures {
+        compose = true
     }
 }
 
-// The web app in the repo root is the single source of truth. Copy it into
-// a generated (gitignored) assets folder on every build instead of keeping
-// a second copy that could drift.
-val syncWebAssets by tasks.registering(Sync::class) {
-    from(rootProject.layout.projectDirectory.dir("..")) {
-        include("index.html", "vendor/**", "icon-*.png")
-    }
-    into(layout.projectDirectory.dir("src/main/assets/www"))
+kotlin {
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
-tasks.named("preBuild") { dependsOn(syncWebAssets) }
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
 
 dependencies {
-    implementation(libs.webkit)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.media3.transformer)
+    implementation(libs.media3.effect)
+    implementation(libs.media3.common)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.ui)
+    testImplementation(libs.junit)
 }
