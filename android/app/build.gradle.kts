@@ -48,6 +48,7 @@ android {
                 // Libraries only; this app's own classes keep their names.
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
+            proguardFile("keep-rules.pro")
         }
     }
     compileOptions {
