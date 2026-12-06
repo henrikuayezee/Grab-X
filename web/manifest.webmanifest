@@ -1,6 +1,6 @@
 {
-  "name": "Grab — video downloader",
-  "short_name": "Grab",
+  "name": "Grab X — video downloader",
+  "short_name": "Grab X",
   "description": "Paste a post link, pick a quality, save the video.",
   "start_url": "./",
   "scope": "./",

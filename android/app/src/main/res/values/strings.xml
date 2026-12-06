@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Grab</string>
+    <string name="app_name">Grab X</string>
 
     <!-- Navigation -->
     <string name="tab_grab">Grab</string>
@@ -21,17 +21,17 @@
     <string name="looking_up">Looking up post %s…</string>
 
     <string name="how_title">How it works</string>
-    <string name="how_1">In the X app, tap Share on a post with a video, then pick Grab. Or copy the link and paste it here.</string>
-    <string name="how_2">Grab finds the video. Save the best quality with one tap, or pick another.</string>
+    <string name="how_1">In the X app, tap Share on a post with a video, then pick Save with Grab X. Or copy the link and paste it here.</string>
+    <string name="how_2">Grab X finds the video. Save the best quality with one tap, or pick another.</string>
     <string name="how_3">It lands in your gallery under Movies/Grab, and in your Library here.</string>
-    <string name="how_note">Grab sees what a logged-out visitor sees, so protected and age-restricted posts can\'t be saved.</string>
+    <string name="how_note">Grab X sees what a logged-out visitor sees, so protected and age-restricted posts can\'t be saved.</string>
     <string name="how_rights">Save what you have the right to save.</string>
 
     <!-- Result card -->
     <string name="save_best">Save %s</string>
     <string name="save_video">Save video</string>
     <string name="save_gif">Save as video</string>
-    <string name="gif_hint">This is a GIF. Grab converts it to a regular video so every player can open it.</string>
+    <string name="gif_hint">This is a GIF. Grab X converts it to a regular video so every player can open it.</string>
     <string name="other_qualities">Other qualities (%d)</string>
     <string name="hide_qualities">Hide other qualities</string>
     <string name="quality_line">%1$s · %2$s</string>
@@ -96,15 +96,15 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="settings_dynamic">Wallpaper colours</string>
-    <string name="settings_dynamic_desc">Match Grab\'s colours to your wallpaper</string>
+    <string name="settings_dynamic_desc">Match Grab X\'s colours to your wallpaper</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version %s</string>
     <string name="settings_where">Saved videos go to Movies/Grab in your gallery.</string>
 
     <!-- Share sheet -->
     <!-- The name shown in other apps' share menus. -->
-    <string name="share_label">Save with Grab</string>
-    <string name="sheet_open_app">Open Grab</string>
+    <string name="share_label">Save with Grab X</string>
+    <string name="sheet_open_app">Open Grab X</string>
     <string name="sheet_done">Done</string>
     <string name="sheet_background">You can close this. Saving carries on in the background.</string>
 

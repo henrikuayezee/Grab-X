@@ -1,10 +1,10 @@
-# Contributing to Grab
+# Contributing to Grab X
 
-Thanks for taking a look. Grab is intentionally small — read this before
+Thanks for taking a look. Grab X is intentionally small — read this before
 sending a change, since a few of its constraints aren't obvious from the code
 alone.
 
-Grab supports X (Twitter) only. Other platforms were removed in 2.0; please
+Grab X supports X (Twitter) only. Other platforms were removed in 2.0; please
 open an issue before sending a pull request that adds one back.
 
 ## The ground rules

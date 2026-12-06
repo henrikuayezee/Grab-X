@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Grab is a single rolling app with no version branches — security fixes land
+Grab X is a single rolling app with no version branches — security fixes land
 on `main` and take effect the next time the site (or your own deployment) is
 rebuilt/redeployed.
 
@@ -26,7 +26,7 @@ Useful things to include:
 ## Scope notes
 
 - The Android app and the website both run entirely on the user's device;
-  there's no backend of Grab's own, and no user accounts or stored
+  there's no backend of Grab X's own, and no user accounts or stored
   credentials.
 - `worker/worker.js` is a user-deployed CORS proxy. Its main security
   property is the `isAllowed()` allowlist, which restricts it to a fixed

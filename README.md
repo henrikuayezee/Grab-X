@@ -1,31 +1,31 @@
-# Grab
+# Grab X
 
-Save videos from X (Twitter) to your phone. Share a post to Grab, or paste its link, and the video lands in your gallery in the best quality X has.
+Save videos from X (Twitter) to your phone. Share a post to Grab X, or paste its link, and the video lands in your gallery in the best quality X has.
 
-Grab is an Android app, with a lighter website version that runs in any browser.
+Grab X is an Android app, with a lighter website version that runs in any browser: **https://henrikuayezee.github.io/Grab-X/**
 
 ## Get the app
 
-**[Download the latest release](https://github.com/henrikuayezee/all_downloader/releases/latest)**: under the release's Assets, download `Grab-<version>.apk`, open it on your phone and allow installs from that source when Android asks. It needs Android 10 or newer.
+**[Download the latest release](https://github.com/henrikuayezee/Grab-X/releases/latest)**: under the release's Assets, download `Grab-X-<version>.apk`, open it on your phone and allow installs from that source when Android asks. It needs Android 10 or newer.
 
 Installing over Grab 1.x keeps the X entries in your history. A debug build and a release build can't be installed over each other (they're signed differently), so uninstall one before installing the other; that clears its history.
 
 ## What it does
 
-- **Share → Grab.** In the X app, tap Share on a post, then pick *Save with Grab*. A small sheet opens over X, finds the video and saves it without you leaving X.
-- **Or paste a link.** Grab also offers a post link it finds on your clipboard.
+- **Share → Grab X.** In the X app, tap Share on a post, then pick *Save with Grab X*. A small sheet opens over X, finds the video and saves it without you leaving X.
+- **Or paste a link.** Grab X also offers a post link it finds on your clipboard.
 - **Best quality in one tap**, with the other renditions X encoded (lower resolutions and bitrates) one tap away.
-- **GIFs become real videos.** X turns posted GIFs into silent looping MP4s that some gallery apps and players refuse to open. Grab re-encodes those into a standard H.264 video on the phone.
-- **Dated when you saved it.** X writes the post's time into the MP4. Grab rewrites it with the save time, so your gallery files the video under today.
+- **GIFs become real videos.** X turns posted GIFs into silent looping MP4s that some gallery apps and players refuse to open. Grab X re-encodes those into a standard H.264 video on the phone.
+- **Dated when you saved it.** X writes the post's time into the MP4. Grab X rewrites it with the save time, so your gallery files the video under today.
 - **Library.** Everything you've saved, with thumbnails, a built-in player, share and delete. The videos are in `Movies/Grab` in your gallery too.
 - **Saves carry on in the background**, with progress in a notification.
 - Light and dark themes, and Material You colours from your wallpaper on Android 12+.
 
 ## Limits
 
-- Only public posts. Grab sees what a logged-out visitor sees, so protected, deleted and age-restricted posts can't be saved.
-- Image-only posts say there's no video. A few very old posts only have HLS streams, which Grab skips.
-- X's syndication endpoint (the one its embed widget uses) is undocumented. If X changes it, lookups break until Grab is updated.
+- Only public posts. Grab X sees what a logged-out visitor sees, so protected, deleted and age-restricted posts can't be saved.
+- Image-only posts say there's no video. A few very old posts only have HLS streams, which Grab X skips.
+- X's syndication endpoint (the one its embed widget uses) is undocumented. If X changes it, lookups break until Grab X is updated.
 
 Save what you have the right to save: your own posts, licensed material, or anything else you're allowed to keep a copy of.
 
@@ -107,7 +107,7 @@ The Android app doesn't need the proxy: an app isn't bound by CORS, so it asks X
 
 ## How a lookup works
 
-Grab pulls the post ID out of the link and asks `cdn.syndication.twimg.com/tweet-result`, the public endpoint behind X's embedded posts. That endpoint wants a token X's embed widget derives from the ID (`(id / 1e15) * π` written in base 36, zeros and dots removed), and Grab computes the same one. The response lists every MP4 rendition X encoded, which Grab sorts by bitrate. Saving downloads the chosen one, re-encodes it if it's a GIF loop, rewrites the MP4's creation dates, and writes it to `Movies/Grab`.
+Grab X pulls the post ID out of the link and asks `cdn.syndication.twimg.com/tweet-result`, the public endpoint behind X's embedded posts. That endpoint wants a token X's embed widget derives from the ID (`(id / 1e15) * π` written in base 36, zeros and dots removed), and Grab X computes the same one. The response lists every MP4 rendition X encoded, which Grab X sorts by bitrate. Saving downloads the chosen one, re-encodes it if it's a GIF loop, rewrites the MP4's creation dates, and writes it to `Movies/Grab`.
 
 ## Contributing
 
