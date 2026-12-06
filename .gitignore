@@ -24,4 +24,3 @@ android/app/build/
 android/local.properties
 android/.idea/
 android/.kotlin/
-android/app/src/main/assets/www/
