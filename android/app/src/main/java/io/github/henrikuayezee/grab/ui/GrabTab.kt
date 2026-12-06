@@ -10,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -56,7 +55,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.henrikuayezee.grab.R
-import io.github.henrikuayezee.grab.core.Platform
 import io.github.henrikuayezee.grab.core.Post
 import io.github.henrikuayezee.grab.core.Variant
 import kotlinx.coroutines.launch
@@ -228,10 +226,6 @@ private fun HowItWorks() {
                     Text(stringResource(res), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
                 }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Platform.entries.forEach { p -> PlatformBadge(if (p == Platform.TWITTER) "X (Twitter)" else p.label) }
-            }
-            Spacer(Modifier.height(12.dp))
             Text(
                 stringResource(R.string.how_note),
                 style = MaterialTheme.typography.bodySmall,

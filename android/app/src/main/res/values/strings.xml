@@ -11,7 +11,7 @@
 
     <!-- Grab tab -->
     <string name="input_label">Post link</string>
-    <string name="input_hint">Paste an X, Instagram, Facebook or Snapchat link</string>
+    <string name="input_hint">Paste a link to an X post</string>
     <string name="paste">Paste</string>
     <string name="clear">Clear</string>
     <string name="find">Find video</string>
@@ -21,10 +21,10 @@
     <string name="looking_up">Looking up post %s…</string>
 
     <string name="how_title">How it works</string>
-    <string name="how_1">Tap Share on a post in X, Instagram, Facebook or Snapchat, then pick Grab. Or paste the link here.</string>
+    <string name="how_1">In the X app, tap Share on a post with a video, then pick Grab. Or copy the link and paste it here.</string>
     <string name="how_2">Grab finds the video. Save the best quality with one tap, or pick another.</string>
     <string name="how_3">It lands in your gallery under Movies/Grab, and in your Library here.</string>
-    <string name="how_note">Grab sees what a logged-out visitor sees, unless you sign in under Settings → Accounts. X and Facebook can offer more than one quality; the others offer one.</string>
+    <string name="how_note">Grab sees what a logged-out visitor sees, so protected and age-restricted posts can\'t be saved.</string>
     <string name="how_rights">Save what you have the right to save.</string>
 
     <!-- Result card -->
@@ -38,7 +38,6 @@
     <string name="kbps">%d kbps</string>
     <string name="unknown_rate">unknown rate</string>
     <string name="gif_loop">GIF loop</string>
-    <string name="best_available">Best available</string>
     <string name="play">Play</string>
     <string name="cancel">Cancel</string>
     <string name="save">Save</string>
@@ -51,15 +50,9 @@
     <string name="show_more">Show more</string>
 
     <!-- Problems: say what happened and what to do about it -->
-    <string name="err_not_a_link">That doesn\'t look like an X (Twitter), Instagram, Facebook, or Snapchat link.</string>
-    <string name="err_not_a_post">That\'s a %1$s link, but not a post or video %2$s</string>
-    <string name="hint_instagram">(expected a /p/, /reel/ or /tv/ link).</string>
-    <string name="hint_tiktok">(expected a video link: tiktok.com/@user/video/… or vm.tiktok.com/…).</string>
-    <string name="hint_snapchat">(expected a Spotlight link: snapchat.com/spotlight/…).</string>
-    <string name="hint_facebook">(expected /watch, /videos/, /reel/, or an fb.watch link).</string>
+    <string name="err_not_a_link">That doesn\'t look like an X (Twitter) link. Copy the post\'s link from X and paste it here.</string>
+    <string name="err_not_a_post">That\'s an X link, but not to a post. Open the post itself, then copy its link (it contains /status/).</string>
     <string name="err_no_video_twitter">No video in that post. It may be images only.</string>
-    <string name="err_instagram_reel">Instagram no longer shows Reel videos to logged-out visitors, so Reels can\'t be saved. Regular posts and IGTV links may still work.</string>
-    <string name="err_no_public_video">No public video on that page. It\'s likely private, needs a login, or isn\'t a video post.</string>
     <string name="err_tombstone">That post is protected, deleted, or age-restricted, so it can\'t be seen publicly.</string>
     <string name="err_gone">That post isn\'t there any more. It was probably deleted, or the link is wrong. Retrying won\'t bring it back.</string>
     <string name="err_offline">Couldn\'t reach %s. Check your internet connection, then try again.</string>
@@ -123,17 +116,6 @@
     <string name="note_saving">Saving to gallery…</string>
     <string name="note_saved_title">Saved to Movies/Grab</string>
     <string name="note_saved_text">%s · tap to play</string>
-    <string name="settings_accounts">Accounts</string>
-    <string name="accounts_desc">Optional. Signing in lets Grab see what you can see: Instagram videos, and friends-only or private Facebook and TikTok posts. Grab never sees your password; it keeps only the sign-in session, on this phone.</string>
-    <string name="accounts_risk">These platforms don\'t allow automated downloading. Occasional saves are unlikely to be noticed, but they can ask you to verify or lock an account that looks scripted.</string>
-    <string name="account_connected">Signed in</string>
-    <string name="account_not_connected">Not signed in</string>
-    <string name="account_use_instagram">used for every lookup</string>
-    <string name="account_use_fallback">used only when a post isn\'t public</string>
-    <string name="account_connect">Sign in</string>
-    <string name="account_disconnect">Sign out</string>
-    <string name="login_title">Sign in to %1$s</string>
-    <string name="login_note">This is %1$s\'s own sign-in page. Grab doesn\'t see what you type; this screen closes once you\'re signed in.</string>
     <string name="library_show_list">Show as list</string>
     <string name="library_show_grid">Show as thumbnails</string>
 </resources>

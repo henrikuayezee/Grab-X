@@ -251,8 +251,6 @@ private fun SettingsSheet(
                 )
             }
             Spacer(Modifier.height(24.dp))
-            AccountsSection()
-            Spacer(Modifier.height(24.dp))
             Text(stringResource(R.string.settings_about), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(12.dp))
             val version = remember {

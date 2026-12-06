@@ -3,52 +3,26 @@ package io.github.henrikuayezee.grab.core
 import java.net.URI
 import kotlin.math.floor
 
-/** The four sources Grab knows. [key] is what history and filenames store. */
+/** Where a post comes from. Grab supports X (Twitter) only; [key] is what history and filenames store. */
 enum class Platform(val key: String, val label: String, val short: String) {
-    TWITTER("twitter", "Twitter", "X"),
-    INSTAGRAM("instagram", "Instagram", "IG"),
-    FACEBOOK("facebook", "Facebook", "FB"),
-    SNAPCHAT("snapchat", "Snapchat", "SC"),
-    TIKTOK("tiktok", "TikTok", "TT");
+    TWITTER("twitter", "X", "X");
 
     companion object {
         fun fromKey(key: String?): Platform? = entries.firstOrNull { it.key == key }
     }
 }
 
-/** What a pasted string points at. [id] is null when the domain is known but the path isn't a post. */
+/** What a pasted string points at. [id] is null when the domain is X's but the path isn't a post. */
 data class Identified(val platform: Platform?, val id: String?)
 
-/** Ports of detectPlatform / idFrom / instagramId / facebookId / snapchatId / identify in index.html. */
+/** Ports of detectPlatform / idFrom / identify in the website's index.html, for X only. */
 object Links {
 
     private val TWITTER_ID = Regex("""(?:status(?:es)?/|^\s*)(\d{10,25})""")
-    private val SNAPCHAT_ID = Regex("""snapchat\.com/(?:@[^/?#]+/)?spotlight/([A-Za-z0-9_-]+)""", RegexOption.IGNORE_CASE)
-    private val INSTAGRAM_ID = Regex("""instagram\.com/(?:[^/?#]+/)?(?:p|reel|tv)/([A-Za-z0-9_-]+)""", RegexOption.IGNORE_CASE)
-    private val FB_WATCH = Regex("""fb\.watch/([A-Za-z0-9_-]+)""", RegexOption.IGNORE_CASE)
-    // Page videos are often /<page>/videos/<title-slug>/<id>/, with the slug before the id.
-    private val FB_VIDEO = Regex("""facebook\.com/(?:[^/?#]+/)?(?:videos|reel)/(?:[^/?#]*[^/?#\d][^/?#]*/)?(\d+)""", RegexOption.IGNORE_CASE)
-    private val FB_WATCH_QUERY = Regex("""facebook\.com/watch/?\?(?:[^#]*&)?v=(\d+)""", RegexOption.IGNORE_CASE)
-    private val TIKTOK_ID = Regex("""tiktok\.com/(?:@[^/?#]*/video|v|embed(?:/v2)?|share/video)/(\d{10,25})""", RegexOption.IGNORE_CASE)
-    private val TIKTOK_SHORT = Regex("""(?:(?:vm|vt)\.tiktok\.com|tiktok\.com/t)/([A-Za-z0-9]+)""", RegexOption.IGNORE_CASE)
     private val FIRST_URL = Regex("""https?://\S+""")
     private val SCHEME = Regex("^https?://", RegexOption.IGNORE_CASE)
 
     fun twitterId(text: String): String? = TWITTER_ID.find(text)?.groupValues?.get(1)
-    fun snapchatId(text: String): String? = SNAPCHAT_ID.find(text)?.groupValues?.get(1)
-    fun instagramId(text: String): String? = INSTAGRAM_ID.find(text)?.groupValues?.get(1)
-    fun facebookId(text: String): String? =
-        (FB_WATCH.find(text) ?: FB_VIDEO.find(text) ?: FB_WATCH_QUERY.find(text))?.groupValues?.get(1)
-
-    /**
-     * The numeric video ID, or for a share short link (vm.tiktok.com/ZM…, tiktok.com/t/…) the
-     * short code prefixed with [SHORT]: those only say which video they mean by redirecting,
-     * so the lookup resolves them.
-     */
-    fun tiktokId(text: String): String? =
-        TIKTOK_ID.find(text)?.groupValues?.get(1) ?: TIKTOK_SHORT.find(text)?.groupValues?.get(1)?.let { SHORT + it }
-
-    const val SHORT = "~"
 
     fun detect(text: String): Platform? {
         val s = text.trim()
@@ -61,10 +35,6 @@ object Links {
         }.replace(Regex("^(www|m|mobile)\\."), "")
         return when (host) {
             "twitter.com", "x.com" -> Platform.TWITTER
-            "instagram.com" -> Platform.INSTAGRAM
-            "facebook.com", "fb.watch" -> Platform.FACEBOOK
-            "snapchat.com" -> Platform.SNAPCHAT
-            "tiktok.com", "vm.tiktok.com", "vt.tiktok.com" -> Platform.TIKTOK
             else -> null
         }
     }
@@ -72,14 +42,10 @@ object Links {
     fun identify(text: String): Identified {
         val s = text.trim()
         if (s.isEmpty()) return Identified(null, null)
-        return when (val p = detect(s)) {
-            // A bare numeric ID is a convenience for Twitter.
+        return when (detect(s)) {
+            // A bare numeric ID is accepted as a post ID.
             null -> twitterId(s)?.let { Identified(Platform.TWITTER, it) } ?: Identified(null, null)
-            Platform.TWITTER -> Identified(p, twitterId(s))
-            Platform.INSTAGRAM -> Identified(p, instagramId(s))
-            Platform.FACEBOOK -> Identified(p, facebookId(s))
-            Platform.SNAPCHAT -> Identified(p, snapchatId(s))
-            Platform.TIKTOK -> Identified(p, tiktokId(s))
+            Platform.TWITTER -> Identified(Platform.TWITTER, twitterId(s))
         }
     }
 

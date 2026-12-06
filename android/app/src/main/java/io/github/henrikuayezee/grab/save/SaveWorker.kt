@@ -49,16 +49,6 @@ class SaveWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         const val NAME = "name"
         const val HANDLE = "handle"
         const val POSTER = "poster"
-        /** JSON object of extra request headers for the media URL (Variant.headers). */
-        const val HEADERS = "headers"
-
-        fun encodeHeaders(h: Map<String, String>): String =
-            kotlinx.serialization.json.Json.encodeToString(kotlinx.serialization.json.JsonObject(h.mapValues { kotlinx.serialization.json.JsonPrimitive(it.value) }))
-
-        fun decodeHeaders(s: String?): Map<String, String> = runCatching {
-            (kotlinx.serialization.json.Json.parseToJsonElement(s ?: "{}") as kotlinx.serialization.json.JsonObject)
-                .mapValues { (it.value as kotlinx.serialization.json.JsonPrimitive).content }
-        }.getOrDefault(emptyMap())
 
         // progress / output
         const val PHASE = "phase"
@@ -115,7 +105,7 @@ class SaveWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         ForegroundInfo(noteId, progressNote(applicationContext.getString(R.string.note_saving), null), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
 
     private suspend fun download(src: String, into: File) {
-        Net.open(src, decodeHeaders(inputData.getString(HEADERS))).use { body ->
+        Net.open(src).use { body ->
             val total = body.length.coerceAtLeast(0)
             var got = 0L
             publish(PHASE_DOWNLOAD, 0, total, force = true)

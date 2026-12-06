@@ -14,11 +14,9 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import io.github.henrikuayezee.grab.R
 import io.github.henrikuayezee.grab.core.Extract
-import io.github.henrikuayezee.grab.data.Accounts
 import io.github.henrikuayezee.grab.core.GoneException
 import io.github.henrikuayezee.grab.core.HttpException
 import io.github.henrikuayezee.grab.core.Links
-import io.github.henrikuayezee.grab.core.Platform
 import io.github.henrikuayezee.grab.core.Post
 import io.github.henrikuayezee.grab.core.TombstoneException
 import io.github.henrikuayezee.grab.core.Variant
@@ -199,13 +197,7 @@ class GrabViewModel(app: Application) : AndroidViewModel(app) {
         }
         val id = hit.id
         if (id == null) {
-            val hint = when (platform) {
-                Platform.INSTAGRAM -> str(R.string.hint_instagram)
-                Platform.SNAPCHAT -> str(R.string.hint_snapchat)
-                Platform.TIKTOK -> str(R.string.hint_tiktok)
-                else -> str(R.string.hint_facebook)
-            }
-            fail(str(R.string.err_not_a_post, platform.label, hint))
+            fail(str(R.string.err_not_a_post))
             return
         }
 
@@ -213,16 +205,9 @@ class GrabViewModel(app: Application) : AndroidViewModel(app) {
         _ui.update { it.copy(post = null, problem = null, busy = true, lookingUp = id, clipSuggestion = null) }
         lookupJob = viewModelScope.launch {
             try {
-                val post = withContext(Dispatchers.IO) { Extract.lookup(raw, platform, id, Accounts::cookieHeader) }
+                val post = withContext(Dispatchers.IO) { Extract.lookup(raw, id) }
                 if (post == null || post.variants.isEmpty()) {
-                    val msg = when {
-                        platform == Platform.TWITTER -> R.string.err_no_video_twitter
-                        // Instagram serves Reels an image-only preview card for any User-Agent.
-                        // Calling the post "private" would be untrue, so say what's actually happening.
-                        platform == Platform.INSTAGRAM && raw.contains("/reel/", ignoreCase = true) -> R.string.err_instagram_reel
-                        else -> R.string.err_no_public_video
-                    }
-                    fail(str(msg))
+                    fail(str(R.string.err_no_video_twitter))
                 } else {
                     _ui.update { it.copy(post = post) }
                 }
@@ -270,7 +255,6 @@ class GrabViewModel(app: Application) : AndroidViewModel(app) {
                     SaveWorker.NAME to post.name.ifEmpty { post.platform.label },
                     SaveWorker.HANDLE to post.handle,
                     SaveWorker.POSTER to post.poster,
-                    SaveWorker.HEADERS to SaveWorker.encodeHeaders(v.headers),
                 )
             )
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())

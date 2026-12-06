@@ -134,23 +134,10 @@ private fun PosterArea(post: Post, maxHeight: Dp) {
             } else if (post.poster.isNotEmpty()) {
                 Shimmer(Modifier.fillMaxSize())
             }
-            PlatformBadge(post.platform.label, Modifier.align(Alignment.TopStart).padding(12.dp))
             if (post.durationMs > 0) {
                 Badge(formatDuration(post.durationMs), Modifier.align(Alignment.BottomEnd).padding(12.dp))
             }
         }
-    }
-}
-
-@Composable
-fun PlatformBadge(label: String, modifier: Modifier = Modifier) {
-    Surface(modifier, shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.92f)) {
-        Text(
-            label,
-            Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
     }
 }
 
@@ -309,7 +296,6 @@ private fun QualityRow(v: Variant, state: SaveState?, onSave: () -> Unit, onPlay
 @Composable
 private fun qualityTitle(v: Variant): String = when {
     v.isGif -> stringResource(R.string.gif_loop)
-    v.label != null -> stringResource(R.string.best_available)
     v.height > 0 -> "${v.height}p"
     else -> "MP4"
 }

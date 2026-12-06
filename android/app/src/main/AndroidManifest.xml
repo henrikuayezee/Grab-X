@@ -31,7 +31,7 @@
             </intent-filter>
         </activity>
 
-        <!-- "Share -> Grab" from the X / Instagram / Facebook / Snapchat apps: a sheet over
+        <!-- "Share -> Grab" from the X app: a sheet over
              that app. Its own empty task affinity keeps it out of Grab's task, so closing
              it drops the user back where they were. -->
         <activity
@@ -48,12 +48,6 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
-
-        <!-- Optional sign-in on the platform's own page (data/Accounts). -->
-        <activity
-            android:name=".ui.LoginActivity"
-            android:exported="false"
-            android:theme="@style/Theme.Grab" />
 
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
