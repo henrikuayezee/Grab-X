@@ -94,4 +94,58 @@ class ExtractTest {
         assertEquals("0:24", formatDuration(24_000))
         assertEquals("1:02:45", formatDuration(3_765_000))
     }
+    // ------------------------------------------------------------ FxTwitter fallback
+
+    private val fx = """
+        {"code":200,"message":"OK","status":{"type":"status","id":"1","text":"a &amp; b",
+         "author":{"type":"profile","name":"Some One","screen_name":"someone","avatar_url":"https://pbs.twimg.com/a.jpg"},
+         "media":{"videos":[{"type":"video","url":"https://video.twimg.com/vid/720x1280/b.mp4",
+           "thumbnail_url":"https://pbs.twimg.com/p.jpg","width":720,"height":1280,"duration":12.345,
+           "formats":[
+             {"container":"m3u8","url":"https://video.twimg.com/a.m3u8"},
+             {"container":"mp4","codec":"hevc","bitrate":1500000,"url":"https://video.twimg.com/vid/720x1280/h.mp4","width":720,"height":1280},
+             {"container":"mp4","codec":"h264","bitrate":632000,"url":"https://video.twimg.com/vid/320x568/a.mp4","width":320,"height":568},
+             {"container":"mp4","codec":"h264","bitrate":2176000,"url":"https://video.twimg.com/vid/720x1280/b.mp4","width":720,"height":1280}
+           ]}]}}}
+    """.trimIndent()
+
+    @Test
+    fun fxVariantsRankedH264Mp4Only() {
+        val post = Extract.parseFx(fx, "1", "link")!!
+        assertEquals(2, post.variants.size)
+        assertEquals(720, post.variants[0].width)
+        assertEquals(2176000L, post.variants[0].bitrate)
+        assertEquals(320, post.variants[1].width)
+        assertTrue(post.variants.none { it.isGif })
+        assertEquals("Some One", post.name)
+        assertEquals("someone", post.handle)
+        assertEquals("https://pbs.twimg.com/a.jpg", post.avatar)
+        assertEquals("https://pbs.twimg.com/p.jpg", post.poster)
+        assertEquals("a & b", post.caption)
+        assertEquals(12345L, post.durationMs)
+    }
+
+    @Test
+    fun fxGifWithoutFormatsUsesUrl() {
+        val body = """{"code":200,"status":{"type":"status","media":{"videos":[
+            {"type":"gif","url":"https://video.twimg.com/tweet_video/x.mp4","width":480,"height":270,"duration":0}]}}}"""
+        val v = Extract.parseFx(body, "1", "link")!!.variants.single()
+        assertTrue(v.isGif)
+        assertEquals(480, v.width)
+    }
+
+    @Test
+    fun fxNoVideoIsNull() {
+        assertNull(Extract.parseFx("""{"code":200,"status":{"type":"status","media":{"photos":[{}]}}}""", "1", "l"))
+    }
+
+    @Test(expected = TombstoneException::class)
+    fun fxTombstoneThrows() {
+        Extract.parseFx("""{"code":200,"status":{"type":"tombstone","reason":"private"}}""", "1", "l")
+    }
+
+    @Test(expected = GoneException::class)
+    fun fxNotFoundIsGone() {
+        Extract.parseFx("""{"code":404,"message":"NOT_FOUND"}""", "1", "l")
+    }
 }

@@ -1,11 +1,14 @@
 package io.github.henrikuayezee.grab.core
 
+import java.io.IOException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
@@ -55,10 +58,124 @@ object Extract {
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
-    /** Looks [link] up. Returns null when the post exists but has no video. */
+    /**
+     * Looks [link] up. Returns null when the post exists but has no video.
+     *
+     * Twitter's syndication endpoint is tried first. Since mid-December 2026 it answers
+     * `403 {"error":"Forbidden."}` to requests that don't come from an embed in a browser,
+     * from the phone and the worker alike, so on a refusal (403/429/5xx) or a connection
+     * failure the lookup falls back to FxTwitter's public API, which returns the same MP4
+     * renditions. If both fail, the syndication error is the one reported.
+     */
     fun lookup(link: String, id: String): Post? {
         val api = "https://cdn.syndication.twimg.com/tweet-result?id=$id&token=${Links.twitterToken(id)}&lang=en"
-        return parseTwitter(Net.text(api), id, link)
+        val body = try {
+            Net.text(api)
+        } catch (e: GoneException) {
+            throw e
+        } catch (e: HttpException) {
+            if (e.code != 403 && e.code != 429 && e.code < 500) throw e
+            return lookupFx(link, id, e)
+        } catch (e: IOException) {
+            return lookupFx(link, id, e)
+        }
+        return parseTwitter(body, id, link)
+    }
+
+    private fun lookupFx(link: String, id: String, original: IOException): Post? {
+        val body = try {
+            Net.text("$FX_API/2/status/$id")
+        } catch (e: GoneException) {
+            throw e
+        } catch (e: HttpException) {
+            // FxTwitter answers 401 for a protected account's post.
+            if (e.code == 401) throw TombstoneException()
+            throw original
+        } catch (e: IOException) {
+            throw original
+        }
+        return parseFx(body, id, link)
+    }
+
+    // -------------------------------------------------------------- FxTwitter
+
+    /** FxTwitter's public API (docs.fxembed.com), used when syndication refuses. */
+    const val FX_API = "https://api.fxtwitter.com"
+
+    /**
+     * Reads FxTwitter's `/2/status/{id}` response into the same [Post] shape as [parseTwitter].
+     * A tombstone (deleted, suspended, private, blocked) throws [TombstoneException].
+     */
+    fun parseFx(body: String, id: String, link: String): Post? {
+        val root = json.parseToJsonElement(body.ifBlank { "null" }) as? JsonObject
+            ?: throw IOException("unreadable response")
+        // `code` mirrors the upstream status even when the HTTP status is 200.
+        val code = (root["code"] as? JsonPrimitive)?.intOrNull ?: 200
+        val status = root.obj("status") ?: root.obj("tweet")
+        if (code == 404) throw GoneException()
+        if (code == 401 || status?.str("type") == "tombstone") throw TombstoneException()
+        if (code != 200) throw HttpException(code)
+        if (status == null) throw IOException("no status in response")
+
+        val media = status.obj("media")
+        val videos = (media?.arr("videos") ?: media?.arr("all"))
+            ?.mapNotNull { it as? JsonObject }
+            ?.filter { it.str("type") == "video" || it.str("type") == "gif" }
+            .orEmpty()
+
+        val dims = Regex("""/(\d+)x(\d+)/""")
+        val variants = videos.flatMap { v ->
+            val isGif = v.str("type") == "gif"
+            val formats = v.arr("formats")?.mapNotNull { it as? JsonObject }.orEmpty()
+                // MP4 only, and H.264 only when the codec is named: HEVC/AV1 won't open in
+                // every phone's player, and the GIF re-encoder expects H.264 input.
+                .filter { f ->
+                    val container = f.str("container")
+                    val codec = f.str("codec")
+                    (container == null || container == "mp4") && (codec == null || codec == "h264") &&
+                        f.str("url")?.contains(".m3u8") != true
+                }
+            val fromFormats = formats.mapNotNull { f ->
+                val src = f.str("url") ?: return@mapNotNull null
+                val d = dims.find(src)
+                Variant(
+                    src = src,
+                    width = f.intAt("width") ?: d?.groupValues?.get(1)?.toInt() ?: 0,
+                    height = f.intAt("height") ?: d?.groupValues?.get(2)?.toInt() ?: 0,
+                    bitrate = (f["bitrate"] as? JsonPrimitive)?.longOrNull ?: 0,
+                    isGif = isGif,
+                )
+            }
+            if (fromFormats.isNotEmpty()) fromFormats else {
+                // No usable formats list: the video's own url is FxTwitter's pick of the best MP4.
+                val src = v.str("url")?.takeIf { it.contains(".mp4") } ?: return@flatMap emptyList()
+                val d = dims.find(src)
+                listOf(Variant(
+                    src = src,
+                    width = v.intAt("width") ?: d?.groupValues?.get(1)?.toInt() ?: 0,
+                    height = v.intAt("height") ?: d?.groupValues?.get(2)?.toInt() ?: 0,
+                    isGif = isGif,
+                ))
+            }
+        }.sortedByDescending { if (it.bitrate != 0L) it.bitrate else it.height.toLong() }
+            .distinctBy { it.src }
+        if (variants.isEmpty()) return null
+
+        val author = status.obj("author")
+        val first = videos.firstOrNull()
+        val seconds = (first?.get("duration") as? JsonPrimitive)?.doubleOrNull ?: 0.0
+        return Post(
+            platform = Platform.TWITTER,
+            id = id,
+            link = link,
+            variants = variants,
+            poster = first?.str("thumbnail_url") ?: "",
+            caption = unescapeHtml(status.str("text") ?: ""),
+            name = author?.str("name") ?: "Unknown",
+            handle = author?.str("screen_name") ?: "video",
+            avatar = author?.str("avatar_url") ?: "",
+            durationMs = (seconds * 1000).toLong(),
+        )
     }
 
     // ---------------------------------------------------------------- Twitter
@@ -138,6 +255,7 @@ object Extract {
     private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
     private fun JsonObject.obj(key: String): JsonObject? = this[key] as? JsonObject
     private fun JsonObject.arr(key: String): JsonArray? = this[key] as? JsonArray
+    private fun JsonObject.intAt(key: String): Int? = (this[key] as? JsonPrimitive)?.intOrNull?.takeIf { it > 0 }
 }
 
 /**

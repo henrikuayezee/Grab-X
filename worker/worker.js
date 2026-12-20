@@ -19,6 +19,7 @@ const ALLOWED_EXACT = [
   "video.twimg.com",
   "pbs.twimg.com",
   "abs.twimg.com",
+  "api.fxtwitter.com", // fallback lookup since syndication started refusing non-browser requests (Dec 2026)
   "instagram.com",
   "www.instagram.com",
   "facebook.com",
