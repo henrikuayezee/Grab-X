@@ -1,5 +1,8 @@
 package io.github.henrikuayezee.grab.ui
 
+import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -48,7 +51,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -210,12 +212,14 @@ fun AppRoot(
     }
 }
 
-/** The app icon's mark, small, for the top bar. */
+/** The app icon, small, for the top bar. Always in its own colours, not the theme's. */
 @Composable
 fun LogoMark(size: androidx.compose.ui.unit.Dp = 32.dp) {
-    Surface(Modifier.size(size), shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primary) {
-        Icon(Icons.Rounded.Download, null, Modifier.padding(size / 6), tint = MaterialTheme.colorScheme.onPrimary)
-    }
+    Image(
+        painterResource(R.drawable.ic_logo),
+        contentDescription = null,
+        modifier = Modifier.size(size).clip(MaterialTheme.shapes.small),
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

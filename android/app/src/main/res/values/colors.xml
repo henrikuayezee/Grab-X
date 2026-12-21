@@ -1,7 +1,9 @@
 <resources>
     <!-- Window background before Compose draws (matches the Material surface). -->
     <color name="window_bg">#FBF8FF</color>
-    <!-- Launcher icon: Grab's cobalt. -->
-    <color name="icon_bg_top">#4C5DFF</color>
-    <color name="icon_bg_bottom">#2234E0</color>
+    <!-- Launcher icon and top-bar logo: the website's cobalt, paper and ink, plus a yellow play button. -->
+    <color name="icon_bg">#2B44FF</color>
+    <color name="icon_paper">#F5F5F0</color>
+    <color name="icon_ink">#0A0A0A</color>
+    <color name="icon_accent">#FFD23F</color>
 </resources>
