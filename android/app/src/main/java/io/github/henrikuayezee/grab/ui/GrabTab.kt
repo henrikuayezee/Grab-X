@@ -71,7 +71,13 @@ class GrabActions(
 )
 
 @Composable
-fun GrabTab(ui: UiState, actions: GrabActions, contentPadding: PaddingValues) {
+fun GrabTab(
+    ui: UiState,
+    actions: GrabActions,
+    contentPadding: PaddingValues,
+    update: UpdateUi = UpdateUi(),
+    updateActions: UpdateActions? = null,
+) {
     val list = rememberLazyListState()
     LaunchedEffect(ui.busy) { if (ui.busy) list.animateScrollToItem(0) }
 
@@ -86,6 +92,13 @@ fun GrabTab(ui: UiState, actions: GrabActions, contentPadding: PaddingValues) {
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            if (updateActions != null) {
+                item("update") {
+                    AnimatedVisibility(update.showsBanner(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                        UpdateBanner(update, updateActions)
+                    }
+                }
+            }
             item("input") { LinkField(ui, actions) }
             item("clip") {
                 AnimatedVisibility(ui.clipSuggestion != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {

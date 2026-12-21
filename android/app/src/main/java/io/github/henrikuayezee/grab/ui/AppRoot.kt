@@ -80,6 +80,7 @@ class RootActions(
     val onLibraryAsList: (Boolean) -> Unit,
     val onMessageShown: () -> Unit,
     val onClosePlayer: () -> Unit,
+    val update: UpdateActions,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -90,6 +91,7 @@ fun AppRoot(
     theme: ThemeChoice,
     dynamicColor: Boolean,
     libraryAsList: Boolean,
+    update: UpdateUi,
     actions: RootActions,
 ) {
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
@@ -171,7 +173,7 @@ fun AppRoot(
                 label = "tab",
             ) { tab ->
                 when (tab) {
-                    Tab.GRAB -> GrabTab(ui, actions.grab, padding)
+                    Tab.GRAB -> GrabTab(ui, actions.grab, padding, update, actions.update)
                     Tab.LIBRARY -> LibraryTab(history, actions.library, padding, libraryAsList)
                 }
             }
@@ -195,7 +197,7 @@ fun AppRoot(
     }
 
     if (settingsOpen) {
-        SettingsSheet(theme, dynamicColor, actions.onTheme, actions.onDynamicColor) { settingsOpen = false }
+        SettingsSheet(theme, dynamicColor, actions.onTheme, actions.onDynamicColor, update, actions.update) { settingsOpen = false }
     }
     if (confirmClear) {
         ConfirmDialog(
@@ -223,6 +225,8 @@ private fun SettingsSheet(
     dynamicColor: Boolean,
     onTheme: (ThemeChoice) -> Unit,
     onDynamicColor: (Boolean) -> Unit,
+    update: UpdateUi,
+    updateActions: UpdateActions,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -263,6 +267,7 @@ private fun SettingsSheet(
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.settings_version, version), style = MaterialTheme.typography.bodyMedium)
+                UpdateSettingsRow(update, updateActions)
                 Text(stringResource(R.string.settings_where), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(stringResource(R.string.how_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(stringResource(R.string.how_rights), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
