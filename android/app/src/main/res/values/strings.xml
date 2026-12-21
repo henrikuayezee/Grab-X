@@ -101,6 +101,22 @@
     <string name="settings_version">Version %s</string>
     <string name="settings_where">Saved videos go to Movies/Grab in your gallery.</string>
 
+    <!-- In-app updates -->
+    <string name="update_title">Updates</string>
+    <string name="update_check">Check</string>
+    <string name="update_check_desc">Grab X looks for a new version on GitHub when it opens.</string>
+    <string name="update_checking">Checking for a new version…</string>
+    <string name="update_latest">You have the latest version.</string>
+    <string name="update_available">Grab X %s is available</string>
+    <string name="update_keeps_library">Installs over this version and keeps your library.</string>
+    <string name="update_now">Update</string>
+    <string name="update_downloading">Downloading Grab X %s…</string>
+    <string name="update_ready">Grab X %s is ready to install</string>
+    <string name="update_install">Install</string>
+    <string name="update_failed">The update didn\'t download. Check your connection and try again.</string>
+    <string name="update_check_failed">Couldn\'t reach GitHub to check for updates. Check your connection and try again.</string>
+    <string name="update_allow">Allow Grab X to install apps, then come back here to finish the update.</string>
+
     <!-- Share sheet -->
     <!-- The name shown in other apps' share menus. -->
     <string name="share_label">Save with Grab X</string>
