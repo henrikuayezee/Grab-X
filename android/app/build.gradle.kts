@@ -25,8 +25,8 @@ android {
         // Android 10+: saving into Movies/ through MediaStore needs no storage permission there.
         minSdk = 29
         targetSdk = 37
-        versionCode = 5
-        versionName = "2.0.2"
+        versionCode = 6
+        versionName = "2.0.3"
     }
 
     signingConfigs {
