@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ themed icon: the claw and a solid play button, no shadow, since the
+     system tints every shape one colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M54,22 L54,34" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M47,32 H61 Q63,32 63,34 V37 Q63,39 61,39 H47 Q45,39 45,37 V34 Q45,32 47,32 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round"
+        android:pathData="M46,51 L46,73 L65,62 Z" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M47,38 L36,49 L36,67 L42,75 M61,38 L72,49 L72,67 L66,75" />
+</vector>
