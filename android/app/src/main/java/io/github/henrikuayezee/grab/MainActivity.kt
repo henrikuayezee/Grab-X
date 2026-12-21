@@ -36,6 +36,10 @@ import io.github.henrikuayezee.grab.ui.GrabTheme
 import io.github.henrikuayezee.grab.ui.GrabViewModel
 import io.github.henrikuayezee.grab.ui.LibraryActions
 import io.github.henrikuayezee.grab.ui.RootActions
+import io.github.henrikuayezee.grab.ui.UpdateActions
+import io.github.henrikuayezee.grab.ui.UpdateViewModel
+import io.github.henrikuayezee.grab.update.Updater
+import java.io.File
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -47,6 +51,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private val vm: GrabViewModel by viewModels()
+    private val updates: UpdateViewModel by viewModels()
+    /** A downloaded update waiting for "Install unknown apps" to be allowed in Settings. */
+    private var pendingInstall: File? = null
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
     private var pendingDeleteKey: String? = null
     private lateinit var confirmDelete: ActivityResultLauncher<IntentSenderRequest>
@@ -70,6 +77,7 @@ class MainActivity : ComponentActivity() {
             val choice by vm.theme.collectAsStateWithLifecycle()
             val dynamic by vm.dynamicColor.collectAsStateWithLifecycle()
             val asList by vm.libraryAsList.collectAsStateWithLifecycle()
+            val update by updates.ui.collectAsStateWithLifecycle()
             val dark = when (choice) {
                 ThemeChoice.DARK -> true
                 ThemeChoice.LIGHT -> false
@@ -83,6 +91,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(bars, bars)
             }
             LaunchedEffect(Unit) { vm.effects.collect(::handle) }
+            LaunchedEffect(Unit) { updates.install.collect { install(it.apk) } }
 
             GrabTheme(dark, dynamic) {
                 AppRoot(
@@ -91,6 +100,7 @@ class MainActivity : ComponentActivity() {
                     theme = choice,
                     dynamicColor = dynamic,
                     libraryAsList = asList,
+                    update = update,
                     actions = RootActions(
                         grab = GrabActions(
                             onInput = vm::setInput,
@@ -117,6 +127,12 @@ class MainActivity : ComponentActivity() {
                         onLibraryAsList = vm::setLibraryAsList,
                         onMessageShown = vm::messageShown,
                         onClosePlayer = vm::closePlayer,
+                        update = UpdateActions(
+                            onCheck = { updates.check(manual = true) },
+                            onDownload = updates::download,
+                            onInstall = updates::install,
+                            onDismiss = updates::dismiss,
+                        ),
                     ),
                 )
             }
@@ -127,6 +143,30 @@ class MainActivity : ComponentActivity() {
         // share or notification), which shouldn't run a lookup or open the player again.
         val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (savedInstanceState == null && !fromRecents) handleIntent(intent)
+        // Look for a newer Grab X once per launch, quietly. A failure here shows nothing.
+        if (savedInstanceState == null) updates.check(manual = false)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Back from "Install unknown apps": finish the update if it's now allowed.
+        val apk = pendingInstall ?: return
+        if (Updater.canInstall(this)) {
+            pendingInstall = null
+            install(apk)
+        }
+    }
+
+    /** Hands a downloaded update to Android's installer, asking for "Install unknown apps" first if needed. */
+    private fun install(apk: File) {
+        if (!apk.isFile) return
+        if (!Updater.canInstall(this)) {
+            pendingInstall = apk
+            Toast.makeText(this, R.string.update_allow, Toast.LENGTH_LONG).show()
+            launch(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            return
+        }
+        launch(Updater.installIntent(this, apk))
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
