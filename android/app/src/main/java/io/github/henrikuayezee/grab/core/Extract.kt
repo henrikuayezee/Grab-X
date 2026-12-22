@@ -1,6 +1,8 @@
 package io.github.henrikuayezee.grab.core
 
 import java.io.IOException
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.FutureTask
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -66,25 +68,42 @@ object Extract {
      * from the phone and the worker alike, so on a refusal (403/429/5xx) or a connection
      * failure the lookup falls back to FxTwitter's public API, which returns the same MP4
      * renditions. If both fail, the syndication error is the one reported.
+     *
+     * Both requests start together. Measured on 2026-12-21: syndication's 403 takes ~0.8s
+     * direct and ~1.3s more through the worker (which X refuses too, so a 403 isn't retried
+     * there), while FxTwitter takes ~16s for a post it hasn't fetched before (~0.6s once
+     * cached). Asking in turn put the syndication attempts in front of that wait for nothing.
      */
     fun lookup(link: String, id: String): Post? {
+        val fx = FutureTask { Net.text("$FX_API/2/status/$id") }
+        Thread(fx, "fxtwitter-lookup").apply { isDaemon = true }.start()
+
         val api = "https://cdn.syndication.twimg.com/tweet-result?id=$id&token=${Links.twitterToken(id)}&lang=en"
         val body = try {
-            Net.text(api)
+            Net.text(api, retry403 = false)
         } catch (e: GoneException) {
+            fx.cancel(true)
             throw e
         } catch (e: HttpException) {
-            if (e.code != 403 && e.code != 429 && e.code < 500) throw e
-            return lookupFx(link, id, e)
+            if (e.code != 403 && e.code != 429 && e.code < 500) {
+                fx.cancel(true)
+                throw e
+            }
+            return fromFx(fx, link, id, e)
         } catch (e: IOException) {
-            return lookupFx(link, id, e)
+            return fromFx(fx, link, id, e)
         }
+        fx.cancel(true)
         return parseTwitter(body, id, link)
     }
 
-    private fun lookupFx(link: String, id: String, original: IOException): Post? {
+    private fun fromFx(fx: FutureTask<String>, link: String, id: String, original: IOException): Post? {
         val body = try {
-            Net.text("$FX_API/2/status/$id")
+            try {
+                fx.get()
+            } catch (e: ExecutionException) {
+                throw e.cause ?: e
+            }
         } catch (e: GoneException) {
             throw e
         } catch (e: HttpException) {

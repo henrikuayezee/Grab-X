@@ -57,8 +57,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -74,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import io.github.henrikuayezee.grab.R
 import io.github.henrikuayezee.grab.core.Post
 import io.github.henrikuayezee.grab.core.Variant
+import kotlinx.coroutines.delay
 import io.github.henrikuayezee.grab.core.formatDuration
 
 /**
@@ -321,6 +324,21 @@ fun LoadingCard(postId: String, modifier: Modifier = Modifier) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                )
+            }
+            // Most lookups now go through FxTwitter, which takes ~16s for a post it hasn't
+            // fetched before, so after a few seconds say so instead of looking stuck.
+            var slow by remember(postId) { mutableStateOf(false) }
+            LaunchedEffect(postId) {
+                delay(4_000)
+                slow = true
+            }
+            if (slow) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.looking_up_slow),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Spacer(Modifier.height(20.dp))
