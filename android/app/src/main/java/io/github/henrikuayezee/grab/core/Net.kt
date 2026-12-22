@@ -36,17 +36,23 @@ object Net {
         }
     }
 
-    fun text(url: String): String = open(url).use { it.stream.readBytes().toString(Charsets.UTF_8) }
+    /**
+     * [retry403] off skips the worker retry when the host answers 403: for a host that refuses
+     * the worker too, that retry only adds a round trip.
+     */
+    fun text(url: String, retry403: Boolean = true): String =
+        open(url, retry403).use { it.stream.readBytes().toString(Charsets.UTF_8) }
 
     fun bytes(url: String): ByteArray = open(url).use { it.stream.readBytes() }
 
     /** Opens [url], falling back to the worker as described above. Throws [GoneException] on 404. */
-    fun open(url: String): Body {
+    fun open(url: String, retry403: Boolean = true): Body {
         val direct = try {
             connect(url, viaProxy = false)
         } catch (e: GoneException) {
             throw e
         } catch (e: HttpException) {
+            if (e.code == 403 && !retry403) throw e
             if (e.code != 403 && e.code != 429 && e.code < 500) throw e
             null
         } catch (e: IOException) {

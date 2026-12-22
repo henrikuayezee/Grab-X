@@ -19,6 +19,7 @@
     <string name="clip_use">Grab it</string>
     <string name="clip_dismiss">Not now</string>
     <string name="looking_up">Looking up post %s…</string>
+    <string name="looking_up_slow">A post nobody has looked up recently can take up to 20 seconds to find.</string>
 
     <string name="how_title">How it works</string>
     <string name="how_1">In the X app, tap Share on a post with a video, then pick Save with Grab X. Or copy the link and paste it here.</string>
