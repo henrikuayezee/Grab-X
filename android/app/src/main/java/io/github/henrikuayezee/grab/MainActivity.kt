@@ -109,6 +109,10 @@ class MainActivity : ComponentActivity() {
                             onPaste = vm::paste,
                             onUseSuggestion = vm::useSuggestion,
                             onDismissSuggestion = vm::dismissSuggestion,
+                            onSaveWhenFound = {
+                                askNotificationsOnce()
+                                if (vm.saveWhenFound()) vm.say(getString(R.string.will_save))
+                            },
                             onSave = { post, v -> askNotificationsOnce(); vm.toggleSave(post, v) },
                             onPlay = vm::play,
                         ),

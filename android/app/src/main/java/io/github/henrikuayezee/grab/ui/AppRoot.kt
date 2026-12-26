@@ -103,8 +103,10 @@ fun AppRoot(
 
     LaunchedEffect(ui.message) {
         ui.message?.let {
-            actions.onMessageShown()
+            // Cleared only afterwards: clearing changes this effect's key, which cancels it, and
+            // the message used to vanish as soon as it appeared.
             snackbar.showSnackbar(it)
+            actions.onMessageShown()
         }
     }
 

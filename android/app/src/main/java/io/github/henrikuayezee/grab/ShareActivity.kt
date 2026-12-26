@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -58,7 +59,11 @@ import kotlinx.coroutines.launch
 class ShareActivity : ComponentActivity() {
 
     private val vm: GrabViewModel by viewModels()
-    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        // Asked while minimizing: the lookup is already handed over, so there's nothing left to show.
+        val ui = vm.ui.value
+        if (!ui.busy && ui.post == null && ui.problem == null) finish()
+    }
 
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -103,9 +108,13 @@ class ShareActivity : ComponentActivity() {
                         }
                         Spacer(Modifier.height(12.dp))
                         val post = ui.post
+                        // A failed save keeps the post under the message, so it can be tried again.
+                        ui.problem?.let {
+                            ProblemCard(it, if (it.canRetry) vm::run else null)
+                            Spacer(Modifier.height(12.dp))
+                        }
                         when {
-                            ui.busy -> LoadingCard(ui.lookingUp.orEmpty())
-                            ui.problem != null -> ProblemCard(ui.problem!!, if (ui.problem!!.canRetry) vm::run else null)
+                            ui.busy -> LoadingCard(ui.lookingUp.orEmpty(), onSaveWhenFound = { minimize(close) })
                             post != null -> PostCard(
                                 post = post,
                                 saves = ui.saves,
@@ -142,6 +151,14 @@ class ShareActivity : ComponentActivity() {
         Links.sharedLink(intent.getCharSequenceExtra(Intent.EXTRA_TEXT))?.let { vm.openShared(it) }
     }
 
+    /** Carries the lookup on in the background and gets out of the way. */
+    private fun minimize(close: () -> Unit) {
+        if (!vm.saveWhenFound()) return
+        Toast.makeText(this, R.string.will_save, Toast.LENGTH_LONG).show()
+        // The result arrives as a notification, so this is the moment to ask; the answer closes the sheet.
+        if (!askNotificationsOnce()) close()
+    }
+
     private fun play(uri: Uri) {
         startActivity(Intent(this, MainActivity::class.java).setAction(MainActivity.ACTION_PLAY).setData(uri))
         finish()
@@ -158,9 +175,11 @@ class ShareActivity : ComponentActivity() {
         finish()
     }
 
-    private fun askNotificationsOnce() {
-        if (Build.VERSION.SDK_INT < 33) return
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+    /** True if Android's question is now on screen. */
+    private fun askNotificationsOnce(): Boolean {
+        if (Build.VERSION.SDK_INT < 33) return false
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return false
         askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        return true
     }
 }

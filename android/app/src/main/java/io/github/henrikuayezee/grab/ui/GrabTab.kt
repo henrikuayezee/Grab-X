@@ -66,6 +66,7 @@ class GrabActions(
     val onPaste: (String?) -> Unit,
     val onUseSuggestion: () -> Unit,
     val onDismissSuggestion: () -> Unit,
+    val onSaveWhenFound: () -> Unit,
     val onSave: (Post, Variant) -> Unit,
     val onPlay: (Uri) -> Unit,
 )
@@ -106,7 +107,7 @@ fun GrabTab(
                 }
             }
             when {
-                ui.busy -> item("loading") { LoadingCard(ui.lookingUp.orEmpty()) }
+                ui.busy -> item("loading") { LoadingCard(ui.lookingUp.orEmpty(), actions.onSaveWhenFound) }
                 ui.problem != null -> item("problem") {
                     ProblemCard(ui.problem, if (ui.problem.canRetry) actions.onFind else null)
                 }

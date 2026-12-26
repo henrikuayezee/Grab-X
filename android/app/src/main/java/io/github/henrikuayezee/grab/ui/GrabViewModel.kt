@@ -6,29 +6,27 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.work.Constraints
-import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.OutOfQuotaPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
-import androidx.work.workDataOf
 import io.github.henrikuayezee.grab.R
-import io.github.henrikuayezee.grab.core.Extract
-import io.github.henrikuayezee.grab.core.GoneException
-import io.github.henrikuayezee.grab.core.HttpException
 import io.github.henrikuayezee.grab.core.Links
+import io.github.henrikuayezee.grab.core.Lookups
+import io.github.henrikuayezee.grab.core.Platform
 import io.github.henrikuayezee.grab.core.Post
 import io.github.henrikuayezee.grab.core.PostState
-import io.github.henrikuayezee.grab.core.TombstoneException
+import io.github.henrikuayezee.grab.core.Problem
 import io.github.henrikuayezee.grab.core.Variant
 import io.github.henrikuayezee.grab.core.formatBytes
+import io.github.henrikuayezee.grab.core.lookupProblem
 import io.github.henrikuayezee.grab.data.GrabDatabase
 import io.github.henrikuayezee.grab.data.HistoryEntry
 import io.github.henrikuayezee.grab.data.Settings
 import io.github.henrikuayezee.grab.data.ThemeChoice
 import io.github.henrikuayezee.grab.save.Gallery
 import io.github.henrikuayezee.grab.save.SaveWorker
+import io.github.henrikuayezee.grab.save.Saves
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -43,13 +41,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
-import java.util.UUID
 
 enum class Tab { GRAB, LIBRARY }
-
-/** A problem to show, in plain words: what happened and what to do. */
-data class Problem(val text: String, val canRetry: Boolean = false)
 
 /** A save in progress (or just finished) for one quality. */
 data class SaveState(
@@ -104,8 +97,6 @@ class GrabViewModel(app: Application, private val saved: SavedStateHandle) : And
         const val K_POST = "post"
         const val K_LOOKING_UP = "lookingUp"
         const val K_PLAYING = "playing"
-        /** WorkManager tag prefix carrying a save's media URL, so a restarted process can match work to a quality. */
-        const val SRC_TAG = "src:"
     }
 
     private val db = GrabDatabase.get(app)
@@ -165,25 +156,31 @@ class GrabViewModel(app: Application, private val saved: SavedStateHandle) : And
             }
             if (entry != null && stillThere(entry)) _ui.update { it.copy(playing = entry) }
         }
-        reattachSaves()
+        reattachSaves(finished = true)
     }
 
     /**
-     * Shows progress again for saves still running (after process death, or started from the
-     * share sheet), and "Saved" for ones of the post on screen that already finished.
+     * Shows progress again for the on-screen post's saves that are still running (after process
+     * death, or started from the share sheet). With [finished], also "Saved" for ones that are
+     * done: right when restoring a screen, but not after a new lookup, where the video may have
+     * been deleted since and the user wants the Save button.
      */
-    private fun reattachSaves() = viewModelScope.launch {
+    private fun reattachSaves(finished: Boolean) = viewModelScope.launch {
         val infos = work.getWorkInfosByTagFlow(SaveWorker.TAG).first()
-        val onScreen = _ui.value.post?.variants?.map { it.src }.orEmpty().toSet()
+        val post = _ui.value.post ?: return@launch
+        val onScreen = post.variants.map { it.src }.toSet()
+        val postTag = Saves.POST_TAG + Saves.key(post.platform, post.id)
         for (info in infos) {
-            val src = info.tags.firstOrNull { it.startsWith(SRC_TAG) }?.removePrefix(SRC_TAG) ?: continue
-            if (src in _ui.value.saves) continue
+            // A background save doesn't carry a media URL, but it always takes the best quality.
+            val src = info.tags.firstOrNull { it.startsWith(Saves.SRC_TAG) }?.removePrefix(Saves.SRC_TAG)
+                ?: post.variants.first().src.takeIf { postTag in info.tags }
+            if (src == null || src !in onScreen || src in _ui.value.saves) continue
             when {
                 !info.state.isFinished -> {
                     setSave(src, SaveState(info.id, str(R.string.row_starting), null, true))
                     watch(src, info.id)
                 }
-                info.state == WorkInfo.State.SUCCEEDED && src in onScreen -> finish(src, info.id, info)
+                finished && info.state == WorkInfo.State.SUCCEEDED -> finish(src, info.id, info)
                 else -> {}
             }
         }
@@ -217,7 +214,10 @@ class GrabViewModel(app: Application, private val saved: SavedStateHandle) : And
         _ui.update { it.copy(input = text.replace("\n", "").replace("\r", "")) }
     }
 
-    fun clearInput() = _ui.update { it.copy(input = "", problem = null, post = null) }
+    fun clearInput() {
+        lookupJob?.cancel()
+        _ui.update { it.copy(input = "", problem = null, post = null, busy = false, lookingUp = null) }
+    }
 
     fun paste(text: String?) {
         if (text.isNullOrBlank()) {
@@ -282,31 +282,43 @@ class GrabViewModel(app: Application, private val saved: SavedStateHandle) : And
         _ui.update { it.copy(post = null, problem = null, busy = true, lookingUp = id, clipSuggestion = null) }
         lookupJob = viewModelScope.launch {
             try {
-                val post = withContext(Dispatchers.IO) { Extract.lookup(raw, id) }
+                val post = Lookups.shared.get(raw, id)
                 if (post == null || post.variants.isEmpty()) {
                     fail(str(R.string.err_no_video_twitter))
                 } else {
-                    _ui.update { it.copy(post = post) }
+                    _ui.update { it.copy(post = post, busy = false, lookingUp = null) }
+                    reattachSaves(finished = false)
                 }
-            } catch (e: TombstoneException) {
-                fail(str(R.string.err_tombstone))
-            } catch (e: GoneException) {
-                fail(str(R.string.err_gone))
-            } catch (e: HttpException) {
-                fail(str(R.string.err_lookup, e.message.orEmpty()), retry = true)
-            } catch (e: IOException) {
-                fail(str(R.string.err_offline, platform.label), retry = true)
             } catch (e: CancellationException) {
+                // Replaced or cleared: the loading state now belongs to whatever came next.
                 throw e
             } catch (e: Exception) {
-                fail(str(R.string.err_lookup, e.message ?: e.javaClass.simpleName), retry = true)
-            } finally {
-                _ui.update { it.copy(busy = false, lookingUp = null) }
+                fail(lookupProblem(getApplication(), e))
             }
         }
     }
 
-    private fun fail(text: String, retry: Boolean = false) = _ui.update { it.copy(post = null, problem = Problem(text, retry)) }
+    /**
+     * Hands the lookup on screen to a background save, so the user can get on with something
+     * else: when the post is found its best quality is saved, and a notification says how it went.
+     * The request already in flight is joined, not restarted. False if there's no lookup running.
+     */
+    fun saveWhenFound(): Boolean {
+        val s = _ui.value
+        val id = s.lookingUp ?: return false
+        val request = Saves.whenFound(s.input.trim(), Platform.TWITTER, id)
+        // Keyed by post, so minimizing the same one twice saves it once.
+        work.enqueueUniqueWork(Saves.POST_TAG + id, ExistingWorkPolicy.KEEP, request)
+        clearInput()
+        return true
+    }
+
+    fun say(message: String) = _ui.update { it.copy(message = message) }
+
+    private fun fail(problem: Problem) =
+        _ui.update { it.copy(post = null, problem = problem, busy = false, lookingUp = null) }
+
+    private fun fail(text: String) = fail(Problem(text))
 
     // ------------------------------------------------------------------- save
 
@@ -318,27 +330,9 @@ class GrabViewModel(app: Application, private val saved: SavedStateHandle) : And
                 return
             }
         }
-        val handle = post.handle.ifEmpty { post.platform.key }
-        val filename = "$handle-${post.id}" + (if (v.height > 0) "-${v.height}p" else "") + ".mp4"
-        val request = OneTimeWorkRequestBuilder<SaveWorker>()
-            .setInputData(
-                workDataOf(
-                    SaveWorker.SRC to v.src,
-                    SaveWorker.IS_GIF to v.isGif,
-                    SaveWorker.FILENAME to filename,
-                    SaveWorker.KEY to "${post.platform.key}:${post.id}",
-                    SaveWorker.LINK to post.link,
-                    SaveWorker.PLATFORM to post.platform.key,
-                    SaveWorker.NAME to post.name.ifEmpty { post.platform.label },
-                    SaveWorker.HANDLE to post.handle,
-                    SaveWorker.POSTER to post.poster,
-                )
-            )
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-            .addTag(SaveWorker.TAG)
-            .addTag(SRC_TAG + v.src)
-            .build()
+        val request = Saves.of(post, v)
+        // A new try: drop what the last one complained about.
+        _ui.update { it.copy(problem = null) }
         work.enqueue(request)
         setSave(v.src, SaveState(request.id, str(R.string.row_starting), null, true))
         watch(v.src, request.id)
@@ -355,6 +349,7 @@ class GrabViewModel(app: Application, private val saved: SavedStateHandle) : And
     private fun progress(src: String, id: UUID, info: WorkInfo) {
         val p = info.progress
         val s = when (p.getString(SaveWorker.PHASE)) {
+            SaveWorker.PHASE_LOOKUP -> SaveState(id, str(R.string.note_looking_up), null, true)
             SaveWorker.PHASE_DOWNLOAD -> {
                 val done = p.getLong(SaveWorker.DONE, 0)
                 val total = p.getLong(SaveWorker.TOTAL, 0)
@@ -384,8 +379,8 @@ class GrabViewModel(app: Application, private val saved: SavedStateHandle) : And
             }
             WorkInfo.State.FAILED -> {
                 _ui.update { it.copy(saves = it.saves - src) }
-                val why = info.outputData.getString(SaveWorker.ERROR) ?: "unknown error"
-                _ui.update { it.copy(problem = Problem(str(R.string.err_save, why))) }
+                val why = info.outputData.getString(SaveWorker.ERROR) ?: str(R.string.err_save, "unknown error")
+                _ui.update { it.copy(problem = Problem(why)) }
             }
             else -> _ui.update { it.copy(saves = it.saves - src) } // cancelled
         }

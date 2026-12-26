@@ -19,7 +19,11 @@
     <string name="clip_use">Grab it</string>
     <string name="clip_dismiss">Not now</string>
     <string name="looking_up">Looking up post %s…</string>
-    <string name="looking_up_slow">A post nobody has looked up recently can take up to 20 seconds to find.</string>
+    <string name="looking_up_slow">Some posts take 20 seconds or so to find.</string>
+
+    <string name="save_when_found">Save when found</string>
+    <string name="save_when_found_hint">No need to wait here. Grab X finds the video, saves the best quality and tells you when it\'s done.</string>
+    <string name="will_save">Grab X will save it as soon as it\'s found.</string>
 
     <string name="how_title">How it works</string>
     <string name="how_1">In the X app, tap Share on a post with a video, then pick Save with Grab X. Or copy the link and paste it here.</string>
@@ -34,7 +38,10 @@
     <string name="save_gif">Save as video</string>
     <string name="gif_hint">This is a GIF. Grab X converts it to a regular video so every player can open it.</string>
     <string name="other_qualities">Other qualities (%d)</string>
-    <string name="hide_qualities">Hide other qualities</string>
+    <!-- For a post with several videos, where the list holds the other videos too. -->
+    <string name="other_videos">Other videos and qualities (%d)</string>
+    <string name="clip_quality">Video %1$d · %2$s</string>
+    <string name="hide_qualities">Show fewer</string>
     <string name="quality_line">%1$s · %2$s</string>
     <string name="kbps">%d kbps</string>
     <string name="unknown_rate">unknown rate</string>
@@ -128,6 +135,11 @@
     <!-- Notifications -->
     <string name="channel_saves">Saves</string>
     <string name="channel_saves_desc">Progress while a video is downloading, and when it\'s saved.</string>
+    <string name="channel_problems">Failed saves</string>
+    <string name="channel_problems_desc">When a video couldn\'t be found or saved.</string>
+    <string name="note_starting">Starting…</string>
+    <string name="note_looking_up">Finding the video…</string>
+    <string name="note_failed_title">Video not saved</string>
     <string name="note_downloading">Downloading…</string>
     <string name="note_converting">Converting GIF to video…</string>
     <string name="note_saving">Saving to gallery…</string>
