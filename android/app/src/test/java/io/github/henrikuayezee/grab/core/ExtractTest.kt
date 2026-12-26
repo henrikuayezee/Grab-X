@@ -33,6 +33,26 @@ class ExtractTest {
     }
 
     @Test
+    fun severalVideosStayApartAndInOrder() {
+        fun media(n: Int, rate: Int) = """{"type":"video","video_info":{"variants":[
+            {"bitrate":1,"content_type":"video/mp4","url":"https://v/vid/10x10/$n-low.mp4"},
+            {"bitrate":$rate,"content_type":"video/mp4","url":"https://v/vid/20x20/$n-high.mp4"}]}}"""
+        fun fx(n: Int, rate: Int) = """{"type":"video","formats":[
+            {"bitrate":1,"container":"mp4","codec":"h264","url":"https://v/vid/10x10/$n-low.mp4"},
+            {"bitrate":$rate,"container":"mp4","codec":"h264","url":"https://v/vid/20x20/$n-high.mp4"}]}"""
+        // The second video has the higher bitrate, which used to put it first.
+        val posts = listOf(
+            Extract.parseTwitter("""{"mediaDetails":[${media(1, 100)},${media(2, 900)}]}""", "1", "link")!!,
+            Extract.parseFx("""{"code":200,"status":{"media":{"videos":[${fx(1, 100)},${fx(2, 900)}]}}}""", "1", "link")!!,
+        )
+        for (post in posts) {
+            assertEquals(listOf("1-high", "1-low", "2-high", "2-low"), post.variants.map { it.src.substringAfterLast('/').removeSuffix(".mp4") })
+            assertEquals(listOf(0, 1), post.best.map { it.clip })
+            assertEquals(post, PostState.decode(PostState.encode(post)))
+        }
+    }
+
+    @Test
     fun twitterGifIsTagged() {
         val body = """{"mediaDetails":[{"type":"animated_gif","video_info":{"variants":[
             {"bitrate":0,"content_type":"video/mp4","url":"https://video.twimg.com/tweet_video/x.mp4"}]}}]}"""

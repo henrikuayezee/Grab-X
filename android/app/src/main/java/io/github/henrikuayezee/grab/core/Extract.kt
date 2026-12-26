@@ -31,7 +31,14 @@ data class Variant(
     val bitrate: Long = 0,
     /** Twitter's GIF-to-MP4 conversion: re-encoded on save so every player accepts it. */
     val isGif: Boolean = false,
+    /** Which of the post's videos this is, from 0: a post can hold up to four. */
+    val clip: Int = 0,
 )
+
+/** The post's videos in order, best quality first within each. */
+private fun ranked(variants: List<Variant>): List<Variant> = variants
+    .sortedWith(compareBy<Variant> { it.clip }.thenByDescending { if (it.bitrate != 0L) it.bitrate else it.height.toLong() })
+    .distinctBy { it.src }
 
 /** A looked-up post. */
 data class Post(
@@ -39,6 +46,7 @@ data class Post(
     val id: String,
     /** The link as pasted; history stores it so an entry can be looked up again. */
     val link: String,
+    /** Every quality of every video, first video first and best quality first within it. */
     val variants: List<Variant>,
     val poster: String,
     val caption: String,
@@ -47,7 +55,10 @@ data class Post(
     val avatar: String = "",
     /** Video length when the platform says, else 0. */
     val durationMs: Long = 0,
-)
+) {
+    /** The best quality of each of the post's videos. */
+    val best: List<Variant> get() = variants.distinctBy { it.clip }
+}
 
 /** Twitter's embed endpoint can see the post ID but not the post (protected, deleted, age-restricted). */
 class TombstoneException : Exception("tombstone")
@@ -71,8 +82,9 @@ object Extract {
      *
      * Both requests start together. Measured on 2026-12-21: syndication's 403 takes ~0.8s
      * direct and ~1.3s more through the worker (which X refuses too, so a 403 isn't retried
-     * there), while FxTwitter takes ~16s for a post it hasn't fetched before (~0.6s once
-     * cached). Asking in turn put the syndication attempts in front of that wait for nothing.
+     * there), while FxTwitter takes anywhere from 1.5s to 16s for a post it hasn't fetched
+     * recently (well under 1s once cached). Asking in turn put the syndication attempts in
+     * front of that wait for nothing.
      */
     fun lookup(link: String, id: String): Post? {
         val fx = FutureTask { Net.text("$FX_API/2/status/$id") }
@@ -143,7 +155,7 @@ object Extract {
             .orEmpty()
 
         val dims = Regex("""/(\d+)x(\d+)/""")
-        val variants = videos.flatMap { v ->
+        val variants = ranked(videos.flatMapIndexed { clip, v ->
             val isGif = v.str("type") == "gif"
             val formats = v.arr("formats")?.mapNotNull { it as? JsonObject }.orEmpty()
                 // MP4 only, and H.264 only when the codec is named: HEVC/AV1 won't open in
@@ -163,21 +175,22 @@ object Extract {
                     height = f.intAt("height") ?: d?.groupValues?.get(2)?.toInt() ?: 0,
                     bitrate = (f["bitrate"] as? JsonPrimitive)?.longOrNull ?: 0,
                     isGif = isGif,
+                    clip = clip,
                 )
             }
             if (fromFormats.isNotEmpty()) fromFormats else {
                 // No usable formats list: the video's own url is FxTwitter's pick of the best MP4.
-                val src = v.str("url")?.takeIf { it.contains(".mp4") } ?: return@flatMap emptyList()
+                val src = v.str("url")?.takeIf { it.contains(".mp4") } ?: return@flatMapIndexed emptyList()
                 val d = dims.find(src)
                 listOf(Variant(
                     src = src,
                     width = v.intAt("width") ?: d?.groupValues?.get(1)?.toInt() ?: 0,
                     height = v.intAt("height") ?: d?.groupValues?.get(2)?.toInt() ?: 0,
                     isGif = isGif,
+                    clip = clip,
                 ))
             }
-        }.sortedByDescending { if (it.bitrate != 0L) it.bitrate else it.height.toLong() }
-            .distinctBy { it.src }
+        })
         if (variants.isEmpty()) return null
 
         val author = status.obj("author")
@@ -225,25 +238,29 @@ object Extract {
         )
     }
 
-    /** MP4 variants from mediaDetails (falling back to data.video), best first, de-duplicated. */
+    /** MP4 variants from mediaDetails (falling back to data.video), ranked and de-duplicated. */
     fun pickVariants(data: JsonObject): List<Variant> {
-        val raw = mutableListOf<Pair<JsonObject, Boolean>>()
+        class Raw(val v: JsonObject, val isGif: Boolean, val clip: Int)
+        val raw = mutableListOf<Raw>()
+        var clips = 0
         data.arr("mediaDetails")?.forEach { m ->
             if (m !is JsonObject) return@forEach
             val type = m.str("type")
             val info = m.obj("video_info")
             if ((type == "video" || type == "animated_gif") && info != null) {
-                info.arr("variants")?.forEach { v -> (v as? JsonObject)?.let { raw += it to (type == "animated_gif") } }
+                val clip = clips++
+                info.arr("variants")?.forEach { v -> (v as? JsonObject)?.let { raw += Raw(it, type == "animated_gif", clip) } }
             }
         }
         if (raw.isEmpty()) {
             val video = data.obj("video")
             val gif = video?.str("contentType") == "gif"
-            video?.arr("variants")?.forEach { v -> (v as? JsonObject)?.let { raw += it to gif } }
+            video?.arr("variants")?.forEach { v -> (v as? JsonObject)?.let { raw += Raw(it, gif, 0) } }
         }
 
         val dims = Regex("""/(\d+)x(\d+)/""")
-        val out = raw.mapNotNull { (v, isGif) ->
+        return ranked(raw.mapNotNull { r ->
+            val v = r.v
             val src = v.str("url") ?: v.str("src") ?: return@mapNotNull null
             val kind = v.str("content_type") ?: v.str("type") ?: ""
             if (!kind.contains("mp4")) return@mapNotNull null
@@ -253,11 +270,10 @@ object Extract {
                 width = d?.groupValues?.get(1)?.toInt() ?: 0,
                 height = d?.groupValues?.get(2)?.toInt() ?: 0,
                 bitrate = (v["bitrate"] as? JsonPrimitive)?.longOrNull ?: 0,
-                isGif = isGif,
+                isGif = r.isGif,
+                clip = r.clip,
             )
-        }.sortedByDescending { if (it.bitrate != 0L) it.bitrate else it.height.toLong() }
-
-        return out.distinctBy { it.src }
+        })
     }
 
     fun unescapeHtml(s: String): String = s
@@ -300,6 +316,7 @@ object PostState {
                     put("height", v.height)
                     put("bitrate", v.bitrate)
                     put("isGif", v.isGif)
+                    put("clip", v.clip)
                 })
             }
         }
@@ -320,6 +337,8 @@ object PostState {
                     height = v.getValue("height").jsonPrimitive.int,
                     bitrate = v.getValue("bitrate").jsonPrimitive.long,
                     isGif = v.getValue("isGif").jsonPrimitive.boolean,
+                    // Absent in state saved by 2.0.4 and older.
+                    clip = v["clip"]?.jsonPrimitive?.int ?: 0,
                 )
             },
             poster = str("poster"),

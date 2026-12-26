@@ -91,23 +91,28 @@ def silhouette(gap=2.2, s=10):
         for x, y in pts:
             d.ellipse([x * s - r, y * s - r, x * s + r, y * s + r], fill=fill)
 
-    def grow(pts, g):
-        c = np.mean(pts, 0)
-        return [tuple((np.array(p) - c) * (1 + g / 9) + c) for p in pts]
+    def outline(d, pts, g):
+        """Clears an even margin of g units around a polygon."""
+        p = [(x * s, y * s) for x, y in pts]
+        d.polygon(p, fill=0)
+        d.line(p + p[:1], fill=0, width=round(2 * g * s))
+        for x, y in p:
+            d.ellipse([x - g * s, y - g * s, x + g * s, y + g * s], fill=0)
 
     ribbon = np.vstack([
         bez((33, 71), (35, 58), (56, 44), (64, 36)),
         bez((64, 36), (71, 29), (80, 33), (77, 42)),
         bez((77, 42), (75, 48), (66, 50), (61, 50)),
     ])
-    arrow = [(50, 49), (58, 49), (58, 58), (64, 58), (54, 69), (44, 58), (50, 58)]
+    arrow = [(50, 50), (59, 50), (59, 60), (66.5, 60), (54.5, 73), (42.5, 60), (50, 60)]
 
     im = Image.new("L", (n, n), 0)
     d = ImageDraw.Draw(im)
     d.polygon([(x * s, y * s) for x, y in [(31, 33), (42, 33), (78, 76), (67, 76)]], fill=255)  # X bar
     stroke(d, ribbon, 9 + 2 * gap, 0)
     stroke(d, ribbon, 9, 255)
-    d.polygon([(x * s, y * s) for x, y in grow(arrow, gap)], fill=0)
+    outline(d, arrow, gap)
+    d.rectangle([60 * s, 55 * s, 65 * s, 59.5 * s], fill=0)  # a crumb of the bar left between ribbon and arrow
     d.polygon([(x * s, y * s) for x, y in arrow], fill=255)
     return im
 
@@ -132,9 +137,9 @@ def main():
         px = round(108 * scale)
         save(art.resize((px, px), Image.LANCZOS), "mipmap-" + density, "ic_launcher_foreground.webp", quality=92, method=6)
         save(white_alpha(mono.resize((px, px), Image.LANCZOS)), "mipmap-" + density, "ic_launcher_monochrome.webp", lossless=True)
-        # Notification: the silhouette's 54-unit square around the mark, as 24dp.
+        # Notification: the silhouette's 58-unit square around the mark, as 24dp.
         note = round(24 * scale)
-        crop = mono.crop((27 * 10, 26 * 10, 81 * 10, 80 * 10))
+        crop = mono.crop((26 * 10, 25 * 10, 84 * 10, 83 * 10))
         save(white_alpha(crop.resize((note, note), Image.LANCZOS)), "drawable-" + density, "ic_note.webp", lossless=True)
 
     # In-app logo: the part of the icon a launcher shows (the middle 72dp).

@@ -75,9 +75,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.henrikuayezee.grab.R
 import io.github.henrikuayezee.grab.core.Post
+import io.github.henrikuayezee.grab.core.Problem
 import io.github.henrikuayezee.grab.core.Variant
-import kotlinx.coroutines.delay
 import io.github.henrikuayezee.grab.core.formatDuration
+import kotlinx.coroutines.delay
 
 /**
  * A looked-up post: poster, who posted it, the caption, one big Save for the best
@@ -120,7 +121,7 @@ fun PostCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (post.variants.size > 1) OtherQualities(post.variants.drop(1), saves, onSave, onPlay)
+            if (post.variants.size > 1) OtherQualities(post.variants.drop(1), post.best.size > 1, saves, onSave, onPlay)
         }
     }
 }
@@ -247,11 +248,11 @@ fun SaveArea(state: SaveState?, idleLabel: String, onSave: () -> Unit, onPlay: (
 }
 
 @Composable
-private fun OtherQualities(rest: List<Variant>, saves: Map<String, SaveState>, onSave: (Variant) -> Unit, onPlay: (Uri) -> Unit) {
+private fun OtherQualities(rest: List<Variant>, numbered: Boolean, saves: Map<String, SaveState>, onSave: (Variant) -> Unit, onPlay: (Uri) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     Spacer(Modifier.height(8.dp))
     TextButton(onClick = { open = !open }, Modifier.fillMaxWidth()) {
-        Text(if (open) stringResource(R.string.hide_qualities) else stringResource(R.string.other_qualities, rest.size))
+        Text(if (open) stringResource(R.string.hide_qualities) else stringResource(if (numbered) R.string.other_videos else R.string.other_qualities, rest.size))
         Spacer(Modifier.width(4.dp))
         Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
     }
@@ -259,14 +260,14 @@ private fun OtherQualities(rest: List<Variant>, saves: Map<String, SaveState>, o
         Column {
             rest.forEachIndexed { i, v ->
                 if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                QualityRow(v, saves[v.src], { onSave(v) }, onPlay)
+                QualityRow(v, numbered, saves[v.src], { onSave(v) }, onPlay)
             }
         }
     }
 }
 
 @Composable
-private fun QualityRow(v: Variant, state: SaveState?, onSave: () -> Unit, onPlay: (Uri) -> Unit) {
+private fun QualityRow(v: Variant, numbered: Boolean, state: SaveState?, onSave: () -> Unit, onPlay: (Uri) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(
             if (v.isGif) Icons.Rounded.Gif else Icons.Rounded.Download,
@@ -275,7 +276,7 @@ private fun QualityRow(v: Variant, state: SaveState?, onSave: () -> Unit, onPlay
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Column(Modifier.weight(1f)) {
-            Text(qualityTitle(v), style = MaterialTheme.typography.bodyLarge)
+            Text(qualityTitle(v, numbered), style = MaterialTheme.typography.bodyLarge)
             Text(
                 state?.text ?: qualityDetail(v),
                 style = MaterialTheme.typography.bodySmall,
@@ -297,10 +298,13 @@ private fun QualityRow(v: Variant, state: SaveState?, onSave: () -> Unit, onPlay
 }
 
 @Composable
-private fun qualityTitle(v: Variant): String = when {
-    v.isGif -> stringResource(R.string.gif_loop)
-    v.height > 0 -> "${v.height}p"
-    else -> "MP4"
+private fun qualityTitle(v: Variant, numbered: Boolean): String {
+    val quality = when {
+        v.isGif -> stringResource(R.string.gif_loop)
+        v.height > 0 -> "${v.height}p"
+        else -> "MP4"
+    }
+    return if (numbered) stringResource(R.string.clip_quality, v.clip + 1, quality) else quality
 }
 
 @Composable
@@ -309,9 +313,12 @@ private fun qualityDetail(v: Variant): String {
     return if (v.width > 0) stringResource(R.string.quality_line, "${v.width}×${v.height}", rate) else rate
 }
 
-/** Placeholder card while a lookup runs. */
+/**
+ * Placeholder card while a lookup runs. The wait can be long, so it offers a way out of it:
+ * [onSaveWhenFound] minimizes the lookup into a background save.
+ */
 @Composable
-fun LoadingCard(postId: String, modifier: Modifier = Modifier) {
+fun LoadingCard(postId: String, onSaveWhenFound: () -> Unit, modifier: Modifier = Modifier) {
     ElevatedCard(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
         Shimmer(Modifier.fillMaxWidth().aspectRatio(16f / 9f))
         Column(Modifier.padding(20.dp)) {
@@ -326,8 +333,8 @@ fun LoadingCard(postId: String, modifier: Modifier = Modifier) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            // Most lookups now go through FxTwitter, which takes ~16s for a post it hasn't
-            // fetched before, so after a few seconds say so instead of looking stuck.
+            // Most lookups now go through FxTwitter, which can take ~16s for a post it hasn't
+            // fetched recently, so after a few seconds say so instead of looking stuck.
             var slow by remember(postId) { mutableStateOf(false) }
             LaunchedEffect(postId) {
                 delay(4_000)
@@ -342,7 +349,22 @@ fun LoadingCard(postId: String, modifier: Modifier = Modifier) {
                 )
             }
             Spacer(Modifier.height(20.dp))
-            Shimmer(Modifier.fillMaxWidth().height(56.dp).clip(MaterialTheme.shapes.medium))
+            // Where the Save button will be, and the same size, so the card doesn't jump.
+            FilledTonalButton(
+                onClick = onSaveWhenFound,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = MaterialTheme.shapes.medium,
+            ) {
+                Icon(Icons.Rounded.Download, null)
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(R.string.save_when_found), style = MaterialTheme.typography.titleMedium)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.save_when_found_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
